@@ -8,6 +8,12 @@ Current build: **`3.1.4-unofficial-1.4`** (jar `Draconic-Evolution-26.1.2-3.1.4-
 
 ## A look at it
 
+| Energy Core with pylons and stabilizers | Energy crystal network | Fusion Crafting |
+| --- | --- | --- |
+| ![Energy Core with four pylons, stabilizers and power beams](.github/readme/anim/energy-pylon.webp) | ![Energy crystals passing power along beams](.github/readme/anim/energy-crystal.webp) | ![Fusion Crafting core and injectors crafting](.github/readme/anim/fusion-crafting.webp) |
+
+Our add-on blocks in 3D: [Draconic Ascension wiki](https://restjack.github.io/Draconic-Ascension/).
+
 | Core Monitor, 4×4 (core picture, stat cards, graph) | Core Monitor close-up |
 | --- | --- |
 | ![Core Monitor 4x4 screen with core picture, stats and graph](.github/readme/core-monitor-4x4.png) | ![Core Monitor close-up: animated core picture and numbers](.github/readme/core-monitor-core-picture.png) |
