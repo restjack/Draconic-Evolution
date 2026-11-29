@@ -37,4 +37,4 @@ Injectors:
 
 <ItemGrid><ItemIcon id="minecraft:furnace" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:furnace" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:furnace" /><ItemIcon id="minecraft:crafting_table" /><ItemIcon id="minecraft:furnace" /><ItemIcon id="draconicevolution:draconium_block" /><ItemIcon id="minecraft:furnace" /><ItemIcon id="minecraft:crafting_table" /></ItemGrid>
 
-Draconium (basic injectors), 2M OP
+Draconium (Drake injectors), 2M OP

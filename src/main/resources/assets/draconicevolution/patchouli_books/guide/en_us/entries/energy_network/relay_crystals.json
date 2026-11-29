@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Relay crystals are the hubs of a network. They link only to other crystals (and to portal receptacles), never to machines, but they take many more links than I/O crystals.$(li)Basic: 8 links$(li)Wyvern: 16 links$(li)Draconic: 32 links"
+      "text": "Relay crystals are the hubs of a network. They link only to other crystals (and to portal receptacles), never to machines, but they take many more links than I/O crystals.$(li)Drake: 8 links$(li)Wyvern: 16 links$(li)Draconic: 32 links"
     },
     {
       "type": "patchouli:text",
@@ -16,7 +16,7 @@
       "type": "patchouli:crafting",
       "recipe": "draconicevolution:machines/basic_relay_crystal",
       "recipe2": "draconicevolution:machines/wyvern_relay_crystal",
-      "text": "Wyvern relays are made four at a time from basic ones."
+      "text": "Wyvern relays are made four at a time from Drake ones."
     },
     {
       "type": "draconicevolution:fusion",

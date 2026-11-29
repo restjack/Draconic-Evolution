@@ -12,7 +12,7 @@ item_ids:
 # Energy Relay Crystals
 
 Relay crystals are the hubs of a network. They link only to other crystals (and to portal receptacles), never to machines, but they take many more links than I/O crystals.
-- Basic: 8 links
+- Drake: 8 links
 - Wyvern: 16 links
 - Draconic: 32 links
 
@@ -22,7 +22,7 @@ Chain relays to cover long distances. Each hop is limited by its tier's range: 3
 
 <Recipe id="draconicevolution:machines/wyvern_relay_crystal" />
 
-Wyvern relays are made four at a time from basic ones.
+Wyvern relays are made four at a time from Drake ones.
 
 ## Draconic Energy Relay Crystal
 

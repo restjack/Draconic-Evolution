@@ -22,7 +22,7 @@ An input crystal does not pull. The block it sits on has to push energy out.
 
 ## Links
 
-- Basic: 2 links
+- Drake: 2 links
 - Wyvern: 3 links
 - Draconic: 4 links
 

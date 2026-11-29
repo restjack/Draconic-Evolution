@@ -24,7 +24,7 @@
     {
       "type": "patchouli:text",
       "title": "Tiers",
-      "text": "$(li)Basic: 4M OP buffer, 32 block range$(li)Wyvern: 16M OP, 64 blocks$(li)Draconic: 64M OP, 127 blocks$(br2)Range is a sphere around each crystal, and the shorter range of the two counts. A crystal can pass on its whole buffer every tick, so links are rarely the bottleneck. Link counts are on each crystal's page; higher tiers are crafted from lower ones (see JEI)."
+      "text": "$(li)Drake: 4M OP buffer, 32 block range$(li)Wyvern: 16M OP, 64 blocks$(li)Draconic: 64M OP, 127 blocks$(br2)Range is a sphere around each crystal, and the shorter range of the two counts. A crystal can pass on its whole buffer every tick, so links are rarely the bottleneck. Link counts are on each crystal's page; higher tiers are crafted from lower ones (see JEI)."
     },
     {
       "type": "patchouli:text",
