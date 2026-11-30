@@ -1,6 +1,5 @@
 package com.brandon3055.draconicevolution.entity.guardian.control;
 
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.entity.guardian.DraconicGuardianEntity;
 import com.brandon3055.draconicevolution.entity.guardian.GuardianFightManager;
@@ -125,7 +124,7 @@ public class ChargingPlayerPhase extends Phase {
     @Override
     public float onAttacked(DamageSource source, float damage, float shield, boolean effective) {
         damageTaken += damage;
-        if (damageTaken > (shield > 0 ? guardian.getMaxShield() * abortDamageThreshold : DEConfig.guardianHealth * abortDamageThreshold)) {
+        if (damageTaken > (shield > 0 ? guardian.getMaxShield() * abortDamageThreshold : guardian.getMaxHealth() * abortDamageThreshold)) {
             guardian.getPhaseManager().setPhase(PhaseType.START);
             debug("Aborting charge, Damage Taken");
         }

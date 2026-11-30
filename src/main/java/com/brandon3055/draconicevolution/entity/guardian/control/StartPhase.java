@@ -1,7 +1,6 @@
 package com.brandon3055.draconicevolution.entity.guardian.control;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.entity.GuardianCrystalEntity;
 import com.brandon3055.draconicevolution.entity.guardian.DraconicGuardianEntity;
@@ -232,7 +231,7 @@ public class StartPhase extends Phase {
         if (shield - damage > 0) {
             agroLevel += (targetAgroLevel * 0.5F) * (damage / (guardian.getMaxShield() / 10F));
         } else {
-            agroLevel += (targetAgroLevel * 0.5F) * (damage / (DEConfig.guardianHealth / 10F));
+            agroLevel += (targetAgroLevel * 0.5F) * (damage / (guardian.getMaxHealth() / 10F));
         }
         agroModifier += maxAgroModifier * 0.1F;
         if (guardian.level().getServer() != null) {
