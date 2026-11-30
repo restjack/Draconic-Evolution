@@ -13,7 +13,7 @@ item_ids:
 # Injectors
 
 Injectors hold the ingredients of a fusion recipe, one stack each. There are four tiers:
-- **Draconium** (basic)
+- **Drake** (the Draconium tier)
 - **Wyvern**
 - **Draconic**
 - **Chaotic**
@@ -30,7 +30,7 @@ Right-click an injector with an item to insert it; right-click again with an emp
 
 <Recipe id="draconicevolution:machines/basic_crafting_injector" />
 
-The basic injector, crafted normally.
+The Drake injector, crafted normally.
 
 ## Wyvern Fusion Crafting Injector
 
@@ -43,7 +43,7 @@ Injectors:
 
 <ItemGrid><ItemIcon id="draconicevolution:wyvern_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_core" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:draconium_block" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
 
-Draconium (basic injectors), 32k OP
+Draconium (Drake injectors), 32k OP
 
 ## Draconic Fusion Crafting Injector
 

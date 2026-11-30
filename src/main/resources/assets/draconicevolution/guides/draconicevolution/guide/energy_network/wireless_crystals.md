@@ -12,7 +12,7 @@ item_ids:
 # Wireless Energy Crystals
 
 A wireless crystal links to other crystals like any crystal does, and also to machines without touching them.
-- Basic: 4 crystal links, 16 machines, 32,000 OP/t per machine
+- Drake: 4 crystal links, 16 machines, 32,000 OP/t per machine
 - Wyvern: 8 crystal links, 32 machines, 128,000 OP/t
 - Draconic: 16 crystal links, 64 machines, 512,000 OP/t
 

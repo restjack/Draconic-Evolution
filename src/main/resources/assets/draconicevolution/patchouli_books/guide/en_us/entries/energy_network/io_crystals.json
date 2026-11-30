@@ -20,7 +20,7 @@
     {
       "type": "patchouli:text",
       "title": "Links",
-      "text": "$(li)Basic: 2 links$(li)Wyvern: 3 links$(li)Draconic: 4 links$(br2)With so few links, I/O crystals are usually linked to a relay crystal rather than to each other.$(br2)One relay crystal crafts into two I/O crystals of the same tier, and two I/O crystals craft back into one relay."
+      "text": "$(li)Drake: 2 links$(li)Wyvern: 3 links$(li)Draconic: 4 links$(br2)With so few links, I/O crystals are usually linked to a relay crystal rather than to each other.$(br2)One relay crystal crafts into two I/O crystals of the same tier, and two I/O crystals craft back into one relay."
     }
   ]
 }

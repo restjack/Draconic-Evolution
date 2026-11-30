@@ -27,7 +27,7 @@ Both crystals need a free link, the same dimension, and each must be within the 
 
 ## Tiers
 
-- Basic: 4M OP buffer, 32 block range
+- Drake: 4M OP buffer, 32 block range
 - Wyvern: 16M OP, 64 blocks
 - Draconic: 64M OP, 127 blocks
 
