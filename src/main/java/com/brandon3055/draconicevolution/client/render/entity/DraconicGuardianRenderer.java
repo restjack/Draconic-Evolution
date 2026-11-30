@@ -133,7 +133,7 @@ public class DraconicGuardianRenderer extends EntityRenderer<DraconicGuardianEnt
 
         GUARDIAN_SHIELD.getTimeUniform().glUniform1f((com.brandon3055.brandonscore.api.TimeKeeper.getClientTick() + partialTicks) / 20F);
         boolean isImmune = guardian.getPhaseManager().getCurrentPhase().isInvulnerable();
-        float shieldState = guardian.getEntityData().get(DraconicGuardianEntity.SHIELD_POWER) / (float) DEConfig.guardianShield;
+        float shieldState = guardian.getEntityData().get(DraconicGuardianEntity.SHIELD_POWER) / guardian.getMaxShield();
         if (shieldState > 0 || isImmune) {
             if (isImmune) {
                 GUARDIAN_SHIELD.uniform(64).glUniform4f(0F, 1F, 1F, 2);

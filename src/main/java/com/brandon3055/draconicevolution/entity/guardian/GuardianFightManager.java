@@ -309,7 +309,7 @@ public class GuardianFightManager extends WorldEntity implements ITickableWorldE
     public void guardianUpdate(DraconicGuardianEntity guardian) {
         if (guardian.getUUID().equals(this.guardianUniqueId)) {
             this.bossInfo.setProgress(guardian.getHealth() / guardian.getMaxHealth());
-            this.bossInfo.setShieldPower(guardian.getShieldPower() / (float) DEConfig.guardianShield);
+            this.bossInfo.setShieldPower(guardian.getShieldPower() / guardian.getMaxShield());
             this.bossInfo.setImmune(guardian.getPhaseManager().getCurrentPhase().isInvulnerable());
             bossInfo.setColor(guardian.getShieldPower() > 0 ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.RED);
             this.ticksSinceGuardianSeen = 0;

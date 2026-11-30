@@ -1,7 +1,6 @@
 package com.brandon3055.draconicevolution.entity.guardian.control;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.DraconicEvolution;
 import com.brandon3055.draconicevolution.entity.GuardianCrystalEntity;
 import com.brandon3055.draconicevolution.entity.guardian.DraconicGuardianEntity;
@@ -134,7 +133,7 @@ public class StartPhase extends Phase {
         Player closeTarget = guardian.level().getNearestPlayer(guardian.getX(), guardian.getY(), guardian.getZ(), 30, true);
 
         //Do close range / evasion strat (25% chance)
-        if (closeTarget != null && ((guardian.getShieldPower() < DEConfig.guardianShield) || random.nextFloat() < 0.25F)) {
+        if (closeTarget != null && ((guardian.getShieldPower() < guardian.getMaxShield()) || random.nextFloat() < 0.25F)) {
             guardian.getPhaseManager().setPhase(PhaseType.COVER_FIRE);
             return true;
         }
@@ -230,9 +229,9 @@ public class StartPhase extends Phase {
             agroLevel += (targetAgroLevel * 0.5F) * (damage / 50F);
         }
         if (shield - damage > 0) {
-            agroLevel += (targetAgroLevel * 0.5F) * (damage / (DEConfig.guardianShield / 10F));
+            agroLevel += (targetAgroLevel * 0.5F) * (damage / (guardian.getMaxShield() / 10F));
         } else {
-            agroLevel += (targetAgroLevel * 0.5F) * (damage / (DEConfig.guardianHealth / 10F));
+            agroLevel += (targetAgroLevel * 0.5F) * (damage / (guardian.getMaxHealth() / 10F));
         }
         agroModifier += maxAgroModifier * 0.1F;
         if (guardian.level().getServer() != null) {

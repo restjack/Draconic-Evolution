@@ -195,6 +195,8 @@ public class DraconicGuardianEntity extends Mob implements Enemy {
     public static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(DraconicGuardianEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Integer> CRYSTAL_ID = SynchedEntityData.defineId(DraconicGuardianEntity.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Float> SHIELD_POWER = SynchedEntityData.defineId(DraconicGuardianEntity.class, EntityDataSerializers.FLOAT);
+    /** Per-entity shield cap. Zero or less means "use {@link DEConfig#guardianShield}". */
+    public static final EntityDataAccessor<Float> MAX_SHIELD = SynchedEntityData.defineId(DraconicGuardianEntity.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Optional<BlockPos>> ORIGIN = SynchedEntityData.defineId(DraconicGuardianEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final TargetingConditions PLAYER_INVADER_CONDITION = TargetingConditions.forCombat().range(64.0D);
     public final double[][] ringBuffer = new double[64][3];
@@ -282,6 +284,20 @@ public class DraconicGuardianEntity extends Mob implements Enemy {
         return entityData.get(SHIELD_POWER);
     }
 
+    /**
+     * The most shield this guardian regenerates to. Defaults to {@link DEConfig#guardianShield};
+     * other mods can raise it for a harder fight with {@link #setMaxShield(float)}.
+     */
+    public float getMaxShield() {
+        float max = entityData.get(MAX_SHIELD);
+        return max > 0 ? max : DEConfig.guardianShield;
+    }
+
+    /** Sets this guardian's shield cap. Zero or less goes back to the config value. Saved with the entity. */
+    public void setMaxShield(float maxShield) {
+        entityData.set(MAX_SHIELD, maxShield > 0 ? maxShield : 0F);
+    }
+
     public void setShieldPower(float shieldPower) {
         entityData.set(SHIELD_POWER, shieldPower);
         GuardianFightManager manager = getFightManager();
@@ -296,16 +312,18 @@ public class DraconicGuardianEntity extends Mob implements Enemy {
         builder.define(PHASE, PhaseType.HOVER.getId());
         builder.define(CRYSTAL_ID, -1);
         builder.define(SHIELD_POWER, (float) 0);
+        builder.define(MAX_SHIELD, (float) 0);
         builder.define(ORIGIN, Optional.empty());
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide() && getShieldPower() < DEConfig.guardianShield) {
+        float maxShield = getMaxShield();
+        if (!level().isClientSide() && getShieldPower() < maxShield) {
             GuardianFightManager manager = getFightManager();
             if (manager != null && manager.getNumAliveCrystals() > 0) {
-                setShieldPower(Math.min(DEConfig.guardianShield, getShieldPower() + (DEConfig.guardianShield / (20F * 10F))));
+                setShieldPower(Math.min(maxShield, getShieldPower() + (maxShield / (20F * 10F))));
             }
         }
         if (hitCoolDown > 0) {
@@ -901,6 +919,9 @@ public class DraconicGuardianEntity extends Mob implements Enemy {
             output.store("arena_origin", BlockPos.CODEC, getArenaOrigin());
         }
         output.putFloat("shield_power", getShieldPower());
+        if (entityData.get(MAX_SHIELD) > 0) {
+            output.putFloat("max_shield", entityData.get(MAX_SHIELD));
+        }
     }
 
     @Override
@@ -923,6 +944,7 @@ public class DraconicGuardianEntity extends Mob implements Enemy {
         } else {
             fightManager = null;
         }
+        setMaxShield(input.getFloatOr("max_shield", 0F));
         setShieldPower(input.getFloatOr("shield_power", getShieldPower()));
     }
 
