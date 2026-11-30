@@ -125,7 +125,7 @@ public class ChargingPlayerPhase extends Phase {
     @Override
     public float onAttacked(DamageSource source, float damage, float shield, boolean effective) {
         damageTaken += damage;
-        if (damageTaken > (shield > 0 ? DEConfig.guardianShield * abortDamageThreshold : DEConfig.guardianHealth * abortDamageThreshold)) {
+        if (damageTaken > (shield > 0 ? guardian.getMaxShield() * abortDamageThreshold : DEConfig.guardianHealth * abortDamageThreshold)) {
             guardian.getPhaseManager().setPhase(PhaseType.START);
             debug("Aborting charge, Damage Taken");
         }
