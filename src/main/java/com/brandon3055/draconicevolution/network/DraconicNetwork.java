@@ -41,7 +41,7 @@ public class DraconicNetwork {
     public static final Identifier CHANNEL_NAME = Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "network");
     public static final PacketCustomChannel CHANNEL = new PacketCustomChannel(CHANNEL_NAME)
             .optional()
-            .versioned("1")
+            .versioned("2")
             .client(() -> ClientPacketHandler::new)
             .server(() -> ServerPacketHandler::new);
 
