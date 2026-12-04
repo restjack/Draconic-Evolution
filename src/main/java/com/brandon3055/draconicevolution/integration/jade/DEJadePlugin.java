@@ -11,7 +11,7 @@ import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCoreStabilizer;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyPylon;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileStructureBlock;
-import com.brandon3055.draconicevolution.client.gui.EnergyCoreGui;
+import com.brandon3055.draconicevolution.utils.NumberFormat;
 import com.brandon3055.draconicevolution.lib.LoadedLookup;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -203,9 +203,9 @@ public class DEJadePlugin implements IWailaPlugin {
                         .append(Component.literal("-" + Utils.formatNumber(out)).withStyle(ChatFormatting.RED))
                         .append(" " + com.brandon3055.draconicevolution.DEConfig.energyUnit() + "/t"));
                 if (net > 0 && !unlimited && stored < max) {
-                    tooltip.add(Component.literal("Full in " + EnergyCoreGui.formatDuration((max - stored) / (double) net / 20D)).withStyle(ChatFormatting.GRAY));
+                    tooltip.add(Component.literal("Full in " + NumberFormat.formatDuration((max - stored) / (double) net / 20D)).withStyle(ChatFormatting.GRAY));
                 } else if (net < 0 && stored > 0) {
-                    tooltip.add(Component.literal("Empty in " + EnergyCoreGui.formatDuration(stored / (double) -net / 20D)).withStyle(ChatFormatting.GRAY));
+                    tooltip.add(Component.literal("Empty in " + NumberFormat.formatDuration(stored / (double) -net / 20D)).withStyle(ChatFormatting.GRAY));
                 }
             }
         }

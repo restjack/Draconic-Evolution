@@ -1,5 +1,7 @@
 package com.brandon3055.draconicevolution.client.gui;
 
+import static com.brandon3055.draconicevolution.utils.NumberFormat.formatDuration;
+import static com.brandon3055.draconicevolution.utils.NumberFormat.shortNumber;
 import codechicken.lib.math.MathHelper;
 
 import com.brandon3055.brandonscore.api.power.IOInfo;
@@ -357,15 +359,6 @@ public class EnergyCoreGui extends ContainerGuiProvider<EnergyCoreMenu> {
 
     private static boolean showGraph = false;
 
-    /** 271781000 -> "271.781M", 273000000 -> "273M", 999999 -> "999,999". Up to three decimals, trailing zeros dropped. */
-    public static String shortNumber(long v) {
-        if (Math.abs(v) < 1_000_000L) return Utils.addCommas(v);
-        String[] units = {"k", "M", "G", "T", "P", "E"};
-        java.math.BigDecimal d = java.math.BigDecimal.valueOf(v); // exact: 1640000000 must read 1.64G, not 1.639G
-        int u = -1;
-        while (d.abs().compareTo(java.math.BigDecimal.valueOf(1000)) >= 0 && u < units.length - 1) { d = d.movePointLeft(3); u++; }
-        return d.setScale(3, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString() + units[u];
-    }
     private static long problemCheckedAt = -1;
     private static java.util.List<com.brandon3055.brandonscore.multiblock.InvalidPart> problems = java.util.List.of();
     /** Which core the cached problems belong to (weak, so a closed world isn't kept). */
@@ -491,19 +484,6 @@ public class EnergyCoreGui extends ContainerGuiProvider<EnergyCoreMenu> {
                     : Component.literal("Empty in " + formatDuration(stored / (double) -net / 20D)).withStyle(GRAY);
         }
         return Component.literal(stored >= max ? "Full" : stored <= 0 ? "Empty" : "Steady").withStyle(GRAY);
-    }
-
-    /** Two largest units: "2y 41d", "3d 4h", "3h 12m", "12m 5s", "45s". */
-    public static String formatDuration(double seconds) {
-        if (seconds < 1) return "<1s";
-        if (seconds > 999L * 365 * 86400) return "999y+";
-        long s = (long) Math.ceil(seconds);
-        long y = s / (365L * 86400), d = s / 86400 % 365, h = s / 3600 % 24, m = s / 60 % 60, sec = s % 60;
-        if (y > 0) return y + "y " + d + "d";
-        if (d > 0) return d + "d " + h + "h";
-        if (h > 0) return h + "h " + m + "m";
-        if (m > 0) return m + "m " + sec + "s";
-        return sec + "s";
     }
 
     /**
