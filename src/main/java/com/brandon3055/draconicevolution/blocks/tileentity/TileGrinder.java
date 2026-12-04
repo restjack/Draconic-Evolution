@@ -471,7 +471,7 @@ public class TileGrinder extends TileBCore implements IRSSwitchable, MenuProvide
                     levels = 10;
                     break;
                 case 4: // take n levels, n <= 0 = all
-                    levels = data.readInt();
+                    levels = Math.min(data.readInt(), GrinderXp.MAX_TAKE_LEVELS);
                     if (levels <= 0) {
                         client.giveExperiencePoints(storedXP.get());
                         storedXP.set(0);
@@ -482,11 +482,7 @@ public class TileGrinder extends TileBCore implements IRSSwitchable, MenuProvide
                     storeLevels(client, data.readInt());
                     return;
             }
-            for (int i = 0; i < levels; i++) {
-                int xp = Math.min(client.getXpNeededForNextLevel(), storedXP.get());
-                storedXP.subtract(xp);
-                client.giveExperiencePoints(xp);
-            }
+            storedXP.set(GrinderXp.takeLevels(levels, storedXP.get(), client::getXpNeededForNextLevel, client::giveExperiencePoints));
         }
         coolDown = killRate;
     }
@@ -511,21 +507,17 @@ public class TileGrinder extends TileBCore implements IRSSwitchable, MenuProvide
 
     /** XP needed to go from level to level + 1 (vanilla formula). */
     public static int xpForNext(int level) {
-        return level >= 30 ? 112 + (level - 30) * 9 : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
+        return GrinderXp.xpForNext(level);
     }
 
     /** Total XP points needed to reach level from 0. */
     public static long totalXp(int level) {
-        long t = 0;
-        for (int i = 0; i < level; i++) t += xpForNext(i);
-        return t;
+        return GrinderXp.totalXp(level);
     }
 
     /** Level reached with xp points from 0, and the fraction into the next level. */
     public static double levelOf(long xp) {
-        int level = 0;
-        while (xp >= xpForNext(level)) xp -= xpForNext(level++);
-        return level + (double) xp / xpForNext(level);
+        return GrinderXp.levelOf(xp);
     }
 
     private void storeLevels(ServerPlayer player, int levels) {
