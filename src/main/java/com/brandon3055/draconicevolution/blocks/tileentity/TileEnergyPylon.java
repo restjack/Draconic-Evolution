@@ -93,10 +93,17 @@ public class TileEnergyPylon extends TileBCore implements MultiBlockController {
     private int lastCompOverride = 0;
 
     private byte pendingParticleRate;
-    private final SnapshotJournal<Byte> particleJournal = new SnapshotJournal<>() {
-        @Override protected Byte createSnapshot() { return pendingParticleRate; }
-        @Override protected void revertToSnapshot(Byte snapshot) { pendingParticleRate = snapshot; }
-        @Override protected void onRootCommit(Byte original) { particleRate.set(pendingParticleRate); }
+    /** OP moved in the open transaction; counted by record() only when the root commits. */
+    private long pendingMoved;
+    private final SnapshotJournal<long[]> particleJournal = new SnapshotJournal<>() {
+        @Override protected long[] createSnapshot() { return new long[]{pendingParticleRate, pendingMoved}; }
+        @Override protected void revertToSnapshot(long[] snapshot) { pendingParticleRate = (byte) snapshot[0]; pendingMoved = snapshot[1]; }
+        @Override protected void onRootCommit(long[] original) {
+            particleRate.set(pendingParticleRate);
+            long moved = pendingMoved;
+            pendingMoved = 0;
+            record(moved);
+        }
     };
 
     private static byte particleRateFor(long energy) {
@@ -109,10 +116,9 @@ public class TileEnergyPylon extends TileBCore implements MultiBlockController {
             TransferPreconditions.checkNonNegative(amount);
             TileEnergyCore core = getCore();
             if (!canReceive() || core == null || !core.active.get()) return 0;
-            // ponytail: limit budget is spent even if the transaction is later rolled back (under-delivers, never over).
+            // The budget spend is journaled on the core: a rolled-back (simulated) transfer gives it back.
             int moved = core.energy.insert((int) core.allowIn(amount), transaction);
-            core.usedIn(moved);
-            record(moved);
+            core.usedIn(moved, transaction);
             return showTransfer(moved, transaction);
         }
 
@@ -122,8 +128,7 @@ public class TileEnergyPylon extends TileBCore implements MultiBlockController {
             TileEnergyCore core = getCore();
             if (!canExtract() || core == null || !core.active.get()) return 0;
             int moved = core.energy.extract((int) core.allowOut(amount), transaction);
-            core.usedOut(moved);
-            record(moved);
+            core.usedOut(moved, transaction);
             return showTransfer(moved, transaction);
         }
 
@@ -131,6 +136,7 @@ public class TileEnergyPylon extends TileBCore implements MultiBlockController {
             if (moved > 0) {
                 particleJournal.updateSnapshots(transaction);
                 pendingParticleRate = particleRateFor(moved);
+                pendingMoved += moved;
             }
             return moved;
         }

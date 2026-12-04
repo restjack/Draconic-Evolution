@@ -138,18 +138,13 @@ public class TileEnergyCore extends TileBCore implements MenuProvider, IInteract
     public final ManagedByte reserve = register(new ManagedByte("reserve", SAVE_NBT_SYNC_TILE)); // % kept back from output
     /** Pylons that used this core recently (server only, not saved; each pylon re-adds itself every tick). */
     public final java.util.Set<BlockPos> pylons = new java.util.HashSet<>();
-    private long budgetTick = -1, usedIn, usedOut;
-
-    private void rollBudget() {
-        long t = level.getGameTime();
-        if (t != budgetTick) { budgetTick = t; usedIn = 0; usedOut = 0; }
-    }
+    /** Core Monitor budget for this tick; journaled so a rolled-back transfer gives its share back. */
+    private final com.brandon3055.draconicevolution.lib.CoreBudget budget = new com.brandon3055.draconicevolution.lib.CoreBudget();
 
     /** How much of {@code want} the pylons may put in this tick. */
     public long allowIn(long want) {
         if (want <= 0 || limitIn.get() <= 0 || !DEConfig.extra("coreMonitor")) return want;
-        rollBudget();
-        return Math.max(0, Math.min(want, limitIn.get() - usedIn));
+        return budget.allowIn(level.getGameTime(), limitIn.get(), want);
     }
 
     /** How much of {@code want} the pylons may take out this tick (output limit and reserve). */
@@ -160,18 +155,27 @@ public class TileEnergyCore extends TileBCore implements MenuProvider, IInteract
             a = Math.min(a, Math.max(0, energy.getOPStored() - (long) (energy.getMaxOPStored() * (reserve.get() / 100D))));
         }
         if (limitOut.get() > 0) {
-            rollBudget();
-            a = Math.min(a, Math.max(0, limitOut.get() - usedOut));
+            a = budget.allowOut(level.getGameTime(), limitOut.get(), a);
         }
         return a;
     }
 
+    /** Spend input budget. With a transaction the spend is undone if it rolls back. */
+    public void usedIn(long n, @org.jetbrains.annotations.Nullable net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
+        budget.usedIn(level.getGameTime(), limitIn.get(), n, tx);
+    }
+
+    /** Spend output budget. With a transaction the spend is undone if it rolls back. */
+    public void usedOut(long n, @org.jetbrains.annotations.Nullable net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
+        budget.usedOut(level.getGameTime(), limitOut.get(), n, tx);
+    }
+
     public void usedIn(long n) {
-        if (n > 0 && limitIn.get() > 0) { rollBudget(); usedIn += n; }
+        usedIn(n, null);
     }
 
     public void usedOut(long n) {
-        if (n > 0 && limitOut.get() > 0) { rollBudget(); usedOut += n; }
+        usedOut(n, null);
     }
 
     public OPStorageOP energy = new OPStorageOP(this, this::getCapacity);
