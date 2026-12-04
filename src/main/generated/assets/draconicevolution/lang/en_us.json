@@ -780,6 +780,7 @@
   "msg.draconicevolution.celestial_manipulator.notRaining": "You can't stop rain that isn't there!",
   "celestial_manipulator.draconicevolution.busy": "Busy: %s. Wait, or press Stop for a time skip.",
   "celestial_manipulator.draconicevolution.locked": "Locked by %s.",
+  "celestial_manipulator.draconicevolution.unowned": "No owner yet. Ask an operator to lock it.",
   "celestial_manipulator.draconicevolution.cooldown": "Cooling down: %s s left.",
   "celestial_manipulator.draconicevolution.already_clear": "Already clear.",
   "celestial_manipulator.draconicevolution.already_raining": "Already raining.",

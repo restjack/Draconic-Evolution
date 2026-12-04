@@ -446,11 +446,16 @@ public class TileCelestialManipulator extends TileBCore implements IChangeListen
             int which = data.readByte();
             boolean v = data.readBoolean();
             if (which == SET_LOCK) {
+                if (owner.isNull() && !isOp(client) && !(level instanceof ServerLevel sl && sl.getServer().isSingleplayerOwner(client.nameAndId()))) {
+                    // Pre-update blocks have no owner; only an operator (or the singleplayer/LAN host) may claim one by locking it.
+                    setStatus(Component.translatable("celestial_manipulator.draconicevolution.unowned").withStyle(ChatFormatting.RED));
+                    return;
+                }
                 if (!isOwnerOrTeam(client)) {
                     lockedStatus();
                     return;
                 }
-                if (owner.isNull()) setOwner(client); // locking an unowned block claims it
+                if (owner.isNull()) setOwner(client); // an operator locking an unowned block claims it
                 ownerOnly.set(v);
             } else if (!canControl(client)) {
                 lockedStatus();
