@@ -54,6 +54,26 @@ versionRange = "[15.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# Optional integrations, declared so a too-old version is reported at load instead of failing later.
+[[dependencies.${mod_id}]]
+modId = "jade"
+type = "optional"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "BOTH"
+[[dependencies.${mod_id}]]
+modId = "jei"
+type = "optional"
+versionRange = "[29.0,)"
+ordering = "NONE"
+side = "BOTH"
+[[dependencies.${mod_id}]]
+modId = "patchouli"
+type = "optional"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "BOTH"
+
 # Fleet EnderCollection integration is optional; load after the real storage mod when installed.
 [[dependencies.${mod_id}]]
 modId = "enderstorage"
