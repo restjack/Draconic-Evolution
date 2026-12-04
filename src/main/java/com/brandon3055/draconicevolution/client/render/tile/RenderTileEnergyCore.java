@@ -92,7 +92,6 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
         ExtractedBuildGuide guide;
         net.minecraft.client.renderer.block.BlockModelRenderState plainCore; // eli.8: effects off -> the plain core block
     }
-    private static final net.minecraft.client.renderer.block.model.BlockDisplayContext PLAIN = net.minecraft.client.renderer.block.model.BlockDisplayContext.create();
 
     @Override
     public State createRenderState() { return new State(); }
@@ -110,9 +109,8 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
         state.plainCore = null;
         if (!com.brandon3055.draconicevolution.DEConfig.blockEffectRendering && tile.active.get()) {
             // An active core block is invisible (RenderShape); with effects off draw its inactive model so the block stays visible.
-            state.plainCore = new net.minecraft.client.renderer.block.BlockModelRenderState();
-            net.minecraft.client.Minecraft.getInstance().getBlockModelResolver().update(state.plainCore,
-                    tile.getBlockState().setValue(com.brandon3055.draconicevolution.blocks.machines.EnergyCore.ACTIVE, false), PLAIN);
+            state.plainCore = com.brandon3055.draconicevolution.client.render.StructureModelCache.get(
+                    tile.getBlockState().setValue(com.brandon3055.draconicevolution.blocks.machines.EnergyCore.ACTIVE, false));
         }
     }
 

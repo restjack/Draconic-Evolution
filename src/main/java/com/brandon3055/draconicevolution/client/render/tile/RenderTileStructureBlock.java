@@ -2,11 +2,10 @@ package com.brandon3055.draconicevolution.client.render.tile;
 
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileStructureBlock;
+import com.brandon3055.draconicevolution.client.render.StructureModelCache;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -22,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * so in that mode each one draws its original block instead. With effects on this draws nothing, as before.
  */
 public class RenderTileStructureBlock implements BlockEntityRenderer<TileStructureBlock, RenderTileStructureBlock.State> {
-    private static final BlockDisplayContext DISPLAY = BlockDisplayContext.create();
+    /** Ticks between "is this block buried?" re-checks. */
+    private static final int ENCLOSED_RECHECK = 40;
 
     public RenderTileStructureBlock(BlockEntityRendererProvider.Context context) {
     }
@@ -44,17 +44,17 @@ public class RenderTileStructureBlock implements BlockEntityRenderer<TileStructu
         if (DEConfig.blockEffectRendering) return;
         Block original = tile.getOriginalBlock();
         if (original.defaultBlockState().isAir()) return;
-        // Resolve the model once per block and keep it on the tile; a tier 8 core has ~1,160 of these.
-        // Rebuilt every 10 s as well, so a resource-pack change (e.g. switching the HD packs) is picked up.
+        // Skip blocks buried inside the structure. Re-checked every 2 s, staggered by position so a big core's
+        // ~1,160 blocks don't all re-check on the same tick.
         long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
-        if (tile.renderCacheFor != original || !(tile.renderCache instanceof BlockModelRenderState) || now - tile.renderCacheTime > 200 || now < tile.renderCacheTime) {
-            BlockModelRenderState model = new BlockModelRenderState();
-            Minecraft.getInstance().getBlockModelResolver().update(model, original.defaultBlockState(), DISPLAY);
-            tile.renderCache = model;
-            tile.renderCacheFor = original;
-            tile.renderCacheTime = now;
+        if (now != tile.renderEnclosedCheck && (tile.renderEnclosedCheck == Long.MIN_VALUE
+                || Math.floorMod(now + tile.getBlockPos().hashCode(), ENCLOSED_RECHECK) == 0)) {
+            tile.renderEnclosed = tile.isEnclosed();
+            tile.renderEnclosedCheck = now;
         }
-        state.model = (BlockModelRenderState) tile.renderCache;
+        if (tile.renderEnclosed) return;
+        // One shared model per block state (cleared on resource reload), not one per tile.
+        state.model = StructureModelCache.get(original.defaultBlockState());
     }
 
     /** With block effects on (the normal case) these blocks draw nothing, so skip them before any per-frame work. */

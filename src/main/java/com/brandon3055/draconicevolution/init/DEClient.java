@@ -120,6 +120,9 @@ public class DEClient {
         var modules = ModuleTextures.getAtlasHolder();
         modules.init();
         event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "module_atlas"), modules);
+        // Effects-off structure/core models are cached per block state; drop them when models reload.
+        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "structure_models"),
+                (ResourceManagerReloadListener) r -> com.brandon3055.draconicevolution.client.render.StructureModelCache.clear());
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {

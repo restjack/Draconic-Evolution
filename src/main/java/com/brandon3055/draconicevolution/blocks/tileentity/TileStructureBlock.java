@@ -97,10 +97,24 @@ public class TileStructureBlock extends TileBCore implements IInteractTile {
         return null;
     }
 
-    /** Client-only render cache for RenderTileStructureBlock (a BlockModelRenderState, typed Object so the server never
-     * needs the client class) and the block it was built for. */
-    public Object renderCache;
-    public Block renderCacheFor; public long renderCacheTime;
+    /** Client-only render hint for RenderTileStructureBlock (effects off): true when every side is covered by an
+     * opaque block or another opaque structure block, so this one can't be seen. Re-checked on a stagger. */
+    public boolean renderEnclosed;
+    public long renderEnclosedCheck = Long.MIN_VALUE;
+
+    /** True when all 6 neighbours occlude: an opaque block, or a structure block standing in for an opaque block. */
+    public boolean isEnclosed() {
+        if (level == null) return false;
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            BlockPos pos = worldPosition.relative(dir);
+            BlockState state = level.getBlockState(pos);
+            if (state.canOcclude()) continue;
+            if (state.is(DEContent.STRUCTURE_BLOCK.get()) && level.getBlockEntity(pos) instanceof TileStructureBlock other
+                    && other.getOriginalBlock().defaultBlockState().canOcclude()) continue;
+            return false;
+        }
+        return true;
+    }
 
     public Block getOriginalBlock() {
         Identifier name = blockName.get();

@@ -89,8 +89,11 @@ public class RenderTileFusionCraftingCore implements BlockEntityRenderer<TileFus
         itemModels.updateForTopItem(state.item, stack, ItemDisplayContext.FIXED, tile.getLevel(), null, tile.posSeed());
         state.rotation = (TimeKeeper.getClientTick() + partialTicks) * 0.8F;
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        if (tile.fxHandler instanceof FusionTileFXHandler handler && handler.renderActive()) {
-            renderEffects(tile, handler, partialTicks, new PoseStack(), capture, state.lightCoords,
+        // Built once per frame and shared by the effects and the orbiting items.
+        FusionTileFXHandler handler = tile.fxHandler instanceof FusionTileFXHandler h && h.renderActive() ? h : null;
+        List<IngredFX> ingredients = handler != null ? handler.getIngredients(partialTicks) : null;
+        if (handler != null) {
+            renderEffects(tile, handler, ingredients, partialTicks, new PoseStack(), capture, state.lightCoords,
                     net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         }
         state.effects = capture.finish();
@@ -98,10 +101,10 @@ public class RenderTileFusionCraftingCore implements BlockEntityRenderer<TileFus
         // While crafting the injectors hide their items; show them flying round the core instead,
         // pulled in and shrinking as the effect dies out.
         state.orbitCount = 0;
-        if (tile.fxHandler instanceof FusionTileFXHandler handler && handler.renderActive() && tile.getFusionState().ordinal() > 1) {
+        if (ingredients != null && tile.getFusionState().ordinal() > 1) {
             float spin = (TimeKeeper.getClientTick() + partialTicks) * 4F;
             int i = 0;
-            for (IngredFX fx : handler.getIngredients(partialTicks)) {
+            for (IngredFX fx : ingredients) {
                 if (fx.dieOut <= 0 || fx.stack().isEmpty()) continue;
                 if (state.orbitCount == state.orbit.size()) state.orbit.add(new Orbit());
                 Orbit o = state.orbit.get(state.orbitCount++);
@@ -138,7 +141,7 @@ public class RenderTileFusionCraftingCore implements BlockEntityRenderer<TileFus
         state.effects.submit(stack, collector);
     }
 
-    private void renderEffects(TileFusionCraftingCore core, FusionTileFXHandler handler, float partialTicks, PoseStack mStack, MultiBufferSource getter, int packetLight, int packetOverlay) {
+    private void renderEffects(TileFusionCraftingCore core, FusionTileFXHandler handler, List<IngredFX> ingredFXList, float partialTicks, PoseStack mStack, MultiBufferSource getter, int packetLight, int packetOverlay) {
         Minecraft mc = Minecraft.getInstance();
         Camera renderInfo = mc.gameRenderer.getMainCamera();
         mStack.translate(0.5, 0.5, 0.5);
@@ -147,7 +150,6 @@ public class RenderTileFusionCraftingCore implements BlockEntityRenderer<TileFus
         double particleSetting = pStatus == ParticleStatus.ALL ? 1 : pStatus == ParticleStatus.DECREASED ? 2 / 3D : 1 / 3D;
         //Total particle allocation for ingredient effects
         int maxParticles = (int) (1000 * particleSetting);
-        List<IngredFX> ingredFXList = handler.getIngredients(partialTicks);
         int i = 0;
         for (IngredFX ingred : ingredFXList) {
             renderIngredientEffect(renderInfo, mStack, getter, partialTicks, i++, ingred, maxParticles / ingredFXList.size());
