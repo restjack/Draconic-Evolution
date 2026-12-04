@@ -198,6 +198,26 @@ public class TileDislocationInhibitor extends TileBCore implements MenuProvider,
         return b;
     }
 
+    /** {@link #box()} and {@link #area()} cached; rebuilt when a radius, an offset or the position changes. */
+    private int[] boxCache;
+    private AABB areaCache;
+    private long boxCacheKey;
+    private BlockPos boxCachePos;
+
+    private int[] cachedBox() {
+        long key = 0;
+        for (int i = 0; i < 3; i++) key = (key << 16) | ((rad[i].get() & 0xFF) << 8) | (off[i].get() & 0xFF);
+        if (boxCache == null || key != boxCacheKey || !worldPosition.equals(boxCachePos)) {
+            int[] b = box();
+            boxCache = b;
+            areaCache = new AABB(worldPosition.getX() + b[0], worldPosition.getY() + b[1], worldPosition.getZ() + b[2],
+                    worldPosition.getX() + b[3] + 1, worldPosition.getY() + b[4] + 1, worldPosition.getZ() + b[5] + 1);
+            boxCacheKey = key;
+            boxCachePos = worldPosition;
+        }
+        return boxCache;
+    }
+
     /** Box size in blocks on one axis: 2r+1. */
     public int size(int axis) {
         return 2 * radius(axis) + 1;
@@ -217,14 +237,13 @@ public class TileDislocationInhibitor extends TileBCore implements MenuProvider,
 
     /** The field in world space: whole blocks from box min to box max. */
     public AABB area() {
-        int[] b = box();
-        return new AABB(worldPosition.getX() + b[0], worldPosition.getY() + b[1], worldPosition.getZ() + b[2],
-                worldPosition.getX() + b[3] + 1, worldPosition.getY() + b[4] + 1, worldPosition.getZ() + b[5] + 1);
+        cachedBox();
+        return areaCache;
     }
 
     public boolean covers(Entity e) {
         if (isRemoved() || !active()) return false;
-        int[] b = box();
+        int[] b = cachedBox();
         double x = e.getX() - worldPosition.getX(), y = e.getY() - worldPosition.getY(), z = e.getZ() - worldPosition.getZ();
         return x >= b[0] && x < b[3] + 1 && y >= b[1] && y < b[4] + 1 && z >= b[2] && z < b[5] + 1;
     }
@@ -242,8 +261,15 @@ public class TileDislocationInhibitor extends TileBCore implements MenuProvider,
 
     /** Count items in the box; in "all magnets" mode tag them (and XP orbs) and untag the ones that left. */
     private void scan() {
-        List<Entity> inside = active() ? level.getEntitiesOfClass(Entity.class, area(), this::holds) : List.of();
-        held.set((int) inside.stream().filter(e -> e instanceof ItemEntity).count());
+        List<Entity> inside = new java.util.ArrayList<>();
+        int items = 0;
+        if (active()) {
+            AABB area = area();
+            inside.addAll(level.getEntitiesOfClass(ItemEntity.class, area, this::covers));
+            items = inside.size();
+            if (stopXp.get()) inside.addAll(level.getEntitiesOfClass(ExperienceOrb.class, area, this::covers));
+        }
+        held.set(items);
         Set<Entity> now = new HashSet<>();
         if (allMagnets.get()) {
             long mine = worldPosition.asLong();
