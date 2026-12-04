@@ -16,7 +16,8 @@ import java.util.LinkedHashMap;
  */
 @Mixin(targets = "net.minecraft.client.renderer.feature.CustomFeatureRenderer$Storage")
 public abstract class CustomGeometryOrderMixin {
-    @Redirect(method = "<init>", at = @At(value = "NEW", target = "()Ljava/util/HashMap;"))
+    // require = 1: if a Minecraft update moves this map, fail at launch instead of silently flickering again.
+    @Redirect(method = "<init>", at = @At(value = "NEW", target = "()Ljava/util/HashMap;"), require = 1)
     private HashMap<?, ?> draconicevolution$keepSubmitOrder() {
         return new LinkedHashMap<>();
     }
