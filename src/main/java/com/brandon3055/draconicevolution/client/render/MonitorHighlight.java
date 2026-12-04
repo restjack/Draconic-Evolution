@@ -43,6 +43,11 @@ public final class MonitorHighlight {
     private MonitorHighlight() {
     }
 
+    /** Marks are per world; drop them on logout so they don't show up in the next world. */
+    public static void clear() {
+        MARKS.clear();
+    }
+
     private static long now() {
         var level = Minecraft.getInstance().level;
         return level == null ? 0 : level.getGameTime();

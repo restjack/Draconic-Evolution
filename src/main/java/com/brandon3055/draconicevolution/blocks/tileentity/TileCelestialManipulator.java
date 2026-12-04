@@ -244,8 +244,15 @@ public class TileCelestialManipulator extends TileBCore implements IChangeListen
         if (!rules() || DEConfig.celestialCooldown <= 0 || level == null) return 0;
         Long last = LAST_USE.get(level.dimension());
         if (last == null) return 0;
-        long left = DEConfig.celestialCooldown * 20L - (level.getGameTime() - last);
+        long now = level.getGameTime();
+        if (now < last) return 0; // time went back (another world or a reset clock): treat as expired
+        long left = DEConfig.celestialCooldown * 20L - (now - last);
         return left <= 0 ? 0 : (int) ((left + 19) / 20);
+    }
+
+    /** The cooldown map is static; don't carry it from one world (or singleplayer session) into the next. */
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        LAST_USE.clear();
     }
 
     /** Game ticks from now to the given time of day (0-23999). */

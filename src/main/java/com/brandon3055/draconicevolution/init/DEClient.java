@@ -112,6 +112,8 @@ public class DEClient {
         CustomBossInfoHandler.init();
 
         NeoForge.EVENT_BUS.register(new KeyInputHandler());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) ->
+                com.brandon3055.draconicevolution.client.render.MonitorHighlight.clear());
     }
 
     public static void onResourceReload(AddClientReloadListenersEvent event) {

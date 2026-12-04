@@ -141,6 +141,11 @@ public class TileDislocationInhibitor extends TileBCore implements MenuProvider,
         if (!level.isClientSide()) releaseAll();
     }
 
+    /** The map's weak key never clears while its value (the tiles) holds the level, so drop a level when it unloads. */
+    public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof Level level) LOADED.remove(level);
+    }
+
     /**
      * Item loaded from disk with our marker (left from a restart or an unload): keep the tag only while a loaded,
      * active projector still covers it; otherwise drop it. A projector that loads later tags it again within 0.5 s.

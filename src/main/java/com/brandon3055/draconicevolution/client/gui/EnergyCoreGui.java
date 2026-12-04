@@ -368,13 +368,19 @@ public class EnergyCoreGui extends ContainerGuiProvider<EnergyCoreMenu> {
     }
     private static long problemCheckedAt = -1;
     private static java.util.List<com.brandon3055.brandonscore.multiblock.InvalidPart> problems = java.util.List.of();
+    /** Which core the cached problems belong to (weak, so a closed world isn't kept). */
+    private static net.minecraft.core.BlockPos problemPos;
+    private static java.lang.ref.WeakReference<net.minecraft.world.level.Level> problemLevel = new java.lang.ref.WeakReference<>(null);
 
     private static java.util.List<com.brandon3055.brandonscore.multiblock.InvalidPart> structureProblems(TileEnergyCore tile) {
         var level = tile.getLevel();
         var def = tile.getMultiBlockDef();
         if (level == null || def == null) return java.util.List.of();
-        if (level.getGameTime() - problemCheckedAt >= 20 || level.getGameTime() < problemCheckedAt) { // re-test once a second
+        boolean otherCore = !tile.getBlockPos().equals(problemPos) || problemLevel.get() != level;
+        if (otherCore || level.getGameTime() - problemCheckedAt >= 20 || level.getGameTime() < problemCheckedAt) { // re-test once a second
             problemCheckedAt = level.getGameTime();
+            problemPos = tile.getBlockPos().immutable();
+            problemLevel = new java.lang.ref.WeakReference<>(level);
             problems = def.test(level, tile.getBlockPos());
         }
         return problems;
