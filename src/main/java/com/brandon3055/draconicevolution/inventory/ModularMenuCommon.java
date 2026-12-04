@@ -19,6 +19,16 @@ public interface ModularMenuCommon {
 
     List<Slot> getSlots();
     
+    /**
+     * Before a module/config menu opens: give every fresh (unset) or duplicate modular item the player carries its own
+     * id, then sync the inventory so the client already has those ids when it builds the menu.
+     */
+    static void assignIdentities(net.minecraft.server.level.ServerPlayer player) {
+        com.brandon3055.draconicevolution.api.capability.IdentityProvider.resolveDuplicateIdentities(
+                ConfigurableItemMenu.getPlayerInventory(player.getInventory()), player.registryAccess());
+        player.inventoryMenu.broadcastChanges();
+    }
+
     default Stream<ItemStack> getInventoryStacks() {
         return getSlots().stream()
                 .map(Slot::getItem)

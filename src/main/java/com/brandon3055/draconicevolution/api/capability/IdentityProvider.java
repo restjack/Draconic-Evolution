@@ -29,11 +29,13 @@ public interface IdentityProvider {
     void regenIdentity();
 
     //Only supports resolving duplicates ModuleHostImpl capabilities (Which also combines PropertyProvider)
+    //eli.8: also gives every host that still has the shared "unset" id (a fresh item) its own id, so presets and
+    //keybinds stay with that item. Call on the server only: the new ids reach the client with the next inventory sync.
     static void resolveDuplicateIdentities(Stream<ItemStack> stacks, HolderLookup.Provider provider) {
         HashSet<UUID> uuids = new HashSet<>();
         stacks.map(e -> e.getCapability(DECapabilities.Host.ITEM))
                 .filter(Objects::nonNull)
-                .filter(host -> !uuids.add(host.getIdentity()))
+                .filter(host -> com.brandon3055.draconicevolution.api.modules.lib.ModuleHostImpl.UNSET_IDENTITY.equals(host.getIdentity()) || !uuids.add(host.getIdentity()))
                 .forEach(host -> {
                     host.regenIdentity();
                     host.save();

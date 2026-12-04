@@ -75,7 +75,9 @@ public class ModularItemMenu extends ModularGuiContainerMenu implements ModuleHo
         offhand.addPlayerOffhand(inv);
         EquipmentManager.getEquipmentInventory(inv.player).ifPresent(handler -> curios.addSlots(handler.getSlots(), 0, i -> new ModularSlot(handler, i)));
 
-        IdentityProvider.resolveDuplicateIdentities(getInventoryStacks(), player.registryAccess());
+        // Server only: a client-side re-roll would give the client a random id the server never sees.
+        // tryOpenGui already did this and synced the inventory, so here it only catches other open paths.
+        if (!player.level().isClientSide()) IdentityProvider.resolveDuplicateIdentities(getInventoryStacks(), player.registryAccess());
 
         hostStack = slot.getStackInSlot(inv.player);
         if (hostStack.isEmpty()) {
@@ -111,6 +113,7 @@ public class ModularItemMenu extends ModularGuiContainerMenu implements ModuleHo
     }
 
     public static void tryOpenGui(ServerPlayer sender) {
+        ModularMenuCommon.assignIdentities(sender);
         ItemStack stack = sender.getMainHandItem();
         if (!stack.isEmpty() && stack.getCapability(DECapabilities.Host.ITEM) != null) {
             PlayerSlot slot = new PlayerSlot(sender, InteractionHand.MAIN_HAND);
