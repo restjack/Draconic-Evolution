@@ -60,9 +60,15 @@ public class CrystalUpdateBatcher {
     }
 
     public static class BatchedCrystalUpdate {
+        /**
+         * Wireless receiver flows are sent at {@code RECEIVER_OFFSET + i}. It sits above any link maximum,
+         * so link and receiver indices never overlap.
+         */
+        public static final int RECEIVER_OFFSET = 1024;
+
         public int crystalID;
         public long crystalCapacity;
-        public Map<Byte, Byte> indexToFlowMap = new LinkedHashMap<>();
+        public Map<Integer, Byte> indexToFlowMap = new LinkedHashMap<>();
 
         public BatchedCrystalUpdate() {}
 
@@ -74,21 +80,46 @@ public class CrystalUpdateBatcher {
         public void writeData(MCDataOutput output) {
             output.writeVarInt(crystalID);
             output.writeVarLong(crystalCapacity);
-            output.writeByte(indexToFlowMap.size());
-            for (Byte index : indexToFlowMap.keySet()) {
-                output.writeByte(index);
-                output.writeByte(indexToFlowMap.get(index));
+            output.writeVarInt(indexToFlowMap.size());
+            for (Map.Entry<Integer, Byte> entry : indexToFlowMap.entrySet()) {
+                output.writeVarInt(entry.getKey());
+                output.writeByte(entry.getValue());
             }
         }
 
         public void readData(MCDataInput input) {
             crystalID = input.readVarInt();
             crystalCapacity = input.readVarLong();
-            byte count = input.readByte();
+            int count = input.readVarInt();
             for (int i = 0; i < count; i++) {
-                byte index = input.readByte();
+                int index = input.readVarInt();
                 indexToFlowMap.put(index, input.readByte());
             }
+        }
+
+        /**
+         * Rebuilds a flow list by index: entry {@code i} takes {@code flowMap[offset + i]} when the update has it,
+         * otherwise the old value (0 for a new slot). The list grows to fit the highest index in the update,
+         * up to {@link #RECEIVER_OFFSET} entries.
+         */
+        public static List<Byte> mergeFlows(List<Byte> old, Map<Integer, Byte> flowMap, int offset) {
+            List<Byte> base = old instanceof RandomAccess ? old : new ArrayList<>(old);
+            int size = base.size();
+            for (int key : flowMap.keySet()) {
+                int i = key - offset;
+                if (i >= 0 && i < RECEIVER_OFFSET && i + 1 > size) {
+                    size = i + 1;
+                }
+            }
+            List<Byte> merged = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                Byte flow = flowMap.get(offset + i);
+                if (flow == null) {
+                    flow = i < base.size() ? base.get(i) : (byte) 0;
+                }
+                merged.add(flow);
+            }
+            return merged;
         }
     }
 }

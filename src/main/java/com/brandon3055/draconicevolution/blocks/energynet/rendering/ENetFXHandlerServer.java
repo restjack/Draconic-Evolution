@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public class ENetFXHandlerServer<T extends BlockEntity & IENetEffectTile> extends ENetFXHandler<T> {
 
-    private Map<Byte, Byte> lastTickIndexToFlow = new HashMap<>();
+    private Map<Integer, Byte> lastTickIndexToFlow = new HashMap<>();
     private long lastTickEnergy = -1;
 
 
@@ -29,7 +29,7 @@ public class ENetFXHandlerServer<T extends BlockEntity & IENetEffectTile> extend
     @Override
     public void detectAndSendChanges() {
         BatchedCrystalUpdate update = new BatchedCrystalUpdate(tile.getIDHash(), tile.getEnergyStored());
-        for (byte i = 0; i < tile.getFlowRates().size(); i++) {
+        for (int i = 0; i < tile.getFlowRates().size(); i++) {
             byte flow = tile.getFlowRates().get(i);
 
             if (!lastTickIndexToFlow.containsKey(i) || lastTickIndexToFlow.get(i) != flow) {

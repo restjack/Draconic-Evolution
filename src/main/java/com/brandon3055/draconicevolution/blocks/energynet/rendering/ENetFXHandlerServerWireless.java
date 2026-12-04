@@ -14,8 +14,8 @@ import java.util.Map;
  */
 public class ENetFXHandlerServerWireless extends ENetFXHandler<TileCrystalWirelessIO> {
 
-    private Map<Byte, Byte> lastTickIndexToFlow = new HashMap<>();
-    private Map<Byte, Byte> lastTickIndexToRFlow = new HashMap<>();
+    private Map<Integer, Byte> lastTickIndexToFlow = new HashMap<>();
+    private Map<Integer, Byte> lastTickIndexToRFlow = new HashMap<>();
     private long lastTickEnergy = -1;
 
 
@@ -29,7 +29,7 @@ public class ENetFXHandlerServerWireless extends ENetFXHandler<TileCrystalWirele
     @Override
     public void detectAndSendChanges() {
         BatchedCrystalUpdate update = new BatchedCrystalUpdate(tile.getIDHash(), tile.getEnergyStored());
-        for (byte i = 0; i < tile.flowRates.size(); i++) {
+        for (int i = 0; i < tile.flowRates.size(); i++) {
             byte flow = tile.flowRates.get(i);
 
             if (!lastTickIndexToFlow.containsKey(i) || lastTickIndexToFlow.get(i) != flow) {
@@ -38,12 +38,12 @@ public class ENetFXHandlerServerWireless extends ENetFXHandler<TileCrystalWirele
             }
         }
 
-        for (byte i = 0; i < tile.receiverFlowRates.size(); i++) {
+        for (int i = 0; i < tile.receiverFlowRates.size(); i++) {
             byte flow = tile.receiverFlowRates.get(i);
 
             if (!lastTickIndexToRFlow.containsKey(i) || lastTickIndexToRFlow.get(i) != flow) {
-                update.indexToFlowMap.put((byte) (i + 128), flow);
-                lastTickIndexToRFlow.put((byte) (i + 128), flow);
+                update.indexToFlowMap.put(BatchedCrystalUpdate.RECEIVER_OFFSET + i, flow);
+                lastTickIndexToRFlow.put(i, flow);
             }
         }
 
@@ -56,6 +56,7 @@ public class ENetFXHandlerServerWireless extends ENetFXHandler<TileCrystalWirele
     @Override
     public void reloadConnections() {
         lastTickIndexToFlow.clear();
+        lastTickIndexToRFlow.clear();
     }
 
     private void queUpdate(BatchedCrystalUpdate update) {

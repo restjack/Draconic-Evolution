@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,7 +55,7 @@ public class ENetFXHandlerClientWireless extends ENetFXHandler<TileCrystalWirele
 
             int i = beamFXList.indexOf(beam);
             if (tile.flowRates.size() > i && i >= 0) {
-                beam.updateFX((tile.flowRates.get((byte) i) & 0xFF) / 255F);
+                beam.updateFX((tile.flowRates.get(i) & 0xFF) / 255F);
             }
         }
 
@@ -100,30 +101,14 @@ public class ENetFXHandlerClientWireless extends ENetFXHandler<TileCrystalWirele
     @Override
     public void updateReceived(BatchedCrystalUpdate update) {
         tile.modifyEnergyStored(update.crystalCapacity - tile.getEnergyStored());
-        Map<Byte, Byte> flowMap = update.indexToFlowMap;
-
-        for (byte index = 0; index < tile.flowRates.size(); index++) {
-            if (!flowMap.containsKey(index)) {
-                flowMap.put(index, tile.flowRates.get(index));
-            }
-        }
-
-        for (byte index = 0; index < tile.receiverFlowRates.size(); index++) {
-            if (!flowMap.containsKey((byte) (index + 128))) {
-                flowMap.put((byte) (index + 128), tile.receiverFlowRates.get(index));
-            }
-        }
+        Map<Integer, Byte> flowMap = update.indexToFlowMap;
+        List<Byte> links = BatchedCrystalUpdate.mergeFlows(tile.flowRates, flowMap, 0);
+        List<Byte> receivers = BatchedCrystalUpdate.mergeFlows(tile.receiverFlowRates, flowMap, BatchedCrystalUpdate.RECEIVER_OFFSET);
 
         tile.flowRates.clear();
+        tile.flowRates.addAll(links);
         tile.receiverFlowRates.clear();
-
-        for (byte b : flowMap.keySet()) {
-            if ((b & 0xFF) >= 128) {
-                tile.receiverFlowRates.add(flowMap.get(b));
-            } else {
-                tile.flowRates.add(flowMap.get(b));
-            }
-        }
+        tile.receiverFlowRates.addAll(receivers);
     }
 
     @Override

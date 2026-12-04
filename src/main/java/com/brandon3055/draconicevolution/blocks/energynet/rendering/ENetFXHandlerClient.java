@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.LinkedList;
-import java.util.Map;
+import java.util.List;
 
 /**
  * Created by brandon3055 on 29/11/2016.
@@ -45,7 +45,7 @@ public class ENetFXHandlerClient<T extends BlockEntity & IENetEffectTile> extend
             }
 
             if (tile.getFlowRates().size() > beamFXList.indexOf(beam)) {
-                beam.updateFX((tile.getFlowRates().get((byte) beamFXList.indexOf(beam)) & 0xFF) / 255F);
+                beam.updateFX((tile.getFlowRates().get(beamFXList.indexOf(beam)) & 0xFF) / 255F);
             }
         }
 
@@ -59,20 +59,9 @@ public class ENetFXHandlerClient<T extends BlockEntity & IENetEffectTile> extend
     @Override
     public void updateReceived(BatchedCrystalUpdate update) {
         tile.modifyEnergyStored(update.crystalCapacity - tile.getEnergyStored());
-        Map<Byte, Byte> flowMap = update.indexToFlowMap;
-
-        for (byte index = 0; index < tile.getFlowRates().size(); index++) {
-            if (!flowMap.containsKey(index)) {
-                flowMap.put(index, tile.getFlowRates().get(index));
-            }
-        }
-
+        List<Byte> merged = BatchedCrystalUpdate.mergeFlows(tile.getFlowRates(), update.indexToFlowMap, 0);
         tile.getFlowRates().clear();
-        for (byte i = 0; i < flowMap.size(); i++) {
-            if (flowMap.containsKey(i)) {
-                tile.getFlowRates().add(flowMap.get(i));
-            }
-        }
+        tile.getFlowRates().addAll(merged);
     }
 
     @Override
