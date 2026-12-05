@@ -79,6 +79,18 @@ import static net.minecraft.ChatFormatting.*;
  * Created by brandon3055 on 7/4/2016.
  */
 public class EnergyCoreGui extends ContainerGuiProvider<EnergyCoreMenu> {
+
+    /** Kept for add-ons built against 1.42 and older (Draconic Ascension's Core Monitor calls it). Use NumberFormat. */
+    @Deprecated
+    public static String shortNumber(long v) {
+        return com.brandon3055.draconicevolution.utils.NumberFormat.shortNumber(v);
+    }
+
+    /** Kept for add-ons built against 1.42 and older. Use NumberFormat. */
+    @Deprecated
+    public static String formatDuration(double seconds) {
+        return com.brandon3055.draconicevolution.utils.NumberFormat.formatDuration(seconds);
+    }
     private static final GuiToolkit TOOLKIT = new GuiToolkit("gui.draconicevolution.energy_core");
     private final AtomicBoolean colourSelectMode;
     public static final int GUI_WIDTH = 180;
