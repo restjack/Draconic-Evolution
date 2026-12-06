@@ -15,7 +15,7 @@ index 5e68ef0..1813d65 100644
      mavenLocal()
      maven { url "https://maven.covers1624.net/" }
 diff --git a/gradle.properties b/gradle.properties
-index 9125669..e27f205 100644
+index 9125669..3cf7bb1 100644
 --- a/gradle.properties
 +++ b/gradle.properties
 @@ -12,4 +12,4 @@ neo_version_range=[26.1.2.122,26.2)
@@ -23,7 +23,7 @@ index 9125669..e27f205 100644
  
  mod_id=brandonscore
 -mod_version=3.2.1+26.1.2-port.1
-+mod_version=3.2.1+26.1.2-port.5
++mod_version=3.2.1+26.1.2-port.6
 diff --git a/src/main/java/com/brandon3055/brandonscore/blocks/TileBCore.java b/src/main/java/com/brandon3055/brandonscore/blocks/TileBCore.java
 index 227c374..7dcad72 100644
 --- a/src/main/java/com/brandon3055/brandonscore/blocks/TileBCore.java
@@ -126,7 +126,7 @@ index 87da753..42dff4d 100644
      }
  }
 diff --git a/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiContainer.java b/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiContainer.java
-index 83cd2a2..eae3944 100644
+index 83cd2a2..36e429d 100644
 --- a/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiContainer.java
 +++ b/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiContainer.java
 @@ -65,25 +65,43 @@ public class ModularGuiContainer<T extends AbstractContainerMenu> extends Abstra
@@ -177,6 +177,16 @@ index 83cd2a2..eae3944 100644
          GuiRender render = GuiRender.convert(graphics);
          modularGui.render(render, partialTicks);
  
+@@ -93,6 +111,9 @@ public class ModularGuiContainer<T extends AbstractContainerMenu> extends Abstra
+         } finally {
+             renderingSlots = false;
+         }
++        // Vanilla's extractRenderState (replaced here) posts this after the contents. JEI draws its item list on it;
++        // without it only JEI's search field showed beside modular container screens.
++        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Foreground(this, graphics, mouseX, mouseY, partialTicks));
+         hoveredSlot = findSlot(mouseX, mouseY);
+         // Vanilla owns carried/snapback extraction in 26, including its animation state.
+         super.extractCarriedItem(graphics, mouseX, mouseY);
 diff --git a/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiScreen.java b/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiScreen.java
 index b010519..f0852d5 100644
 --- a/src/main/java/com/brandon3055/brandonscore/client/gui/modular/ModularGuiScreen.java

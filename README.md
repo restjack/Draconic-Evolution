@@ -70,7 +70,7 @@ More: [Display tab](.github/readme/monitor-settings-display.png) · [Pylons tab]
 | Ore crusher compat | Draconium ore crushes into 3 Draconium Dust (plus each machine's usual bonus) in EnderIO's SAG Mill, Oritech's Pulverizer, Energized Power's Pulverizer, FTB IC's Macerator and LTXI's grinder. Each recipe loads only when that mod is installed (`data/draconicevolution/recipe/compat/`). Switch: `crusherOreRecipes`. |
 | HD textures | Two built-in resource packs, *Draconic Evolution: core & pylons 32×* and *64×*, plus *Classic 16×16*. |
 
-Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.5`, CodeChicken Lib `4.7.0+26.1.2-port.2`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
+Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.6`, CodeChicken Lib `4.7.0+26.1.2-port.2`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
 
 **1.43 changes the network format** (channel version 2, for crystals with 128+ receivers). Update the server and every client together: a 1.42 client can't join a 1.43 server, and the other way round.
 
@@ -81,7 +81,7 @@ There are **no prebuilt downloads**. Draconic Evolution's licence does not allow
 | File (from the build) | Provides |
 | --- | --- |
 | `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
-| `BrandonsCore-3.2.1+26.1.2-port.5.jar` | Brandon's Core |
+| `BrandonsCore-3.2.1+26.1.2-port.6.jar` | Brandon's Core |
 | `codechickenlib-4.7.0+26.1.2-port.2.jar` | CodeChickenLib |
 
 Sharing the jars privately with your own modpack/server players is covered by brandon3055's modpack permission. Please don't upload them anywhere public.
@@ -154,7 +154,7 @@ Use Java 25 and Minecraft **26.1.2** with NeoForge **26.1.2.126**. Place the fol
 | File | Provides |
 | --- | --- |
 | `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
-| `BrandonsCore-3.2.1+26.1.2-port.5.jar` | Brandon’s Core |
+| `BrandonsCore-3.2.1+26.1.2-port.6.jar` | Brandon’s Core |
 | `codechickenlib-4.7.0+26.1.2-port.2.jar` | CodeChicken Lib and its embedded Quack library |
 
 ### Classic 16×16 textures
