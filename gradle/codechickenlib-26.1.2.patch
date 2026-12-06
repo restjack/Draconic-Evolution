@@ -1,5 +1,15 @@
+diff --git a/gradle.properties b/gradle.properties
+index 88044cc..a343fa2 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -12,4 +12,4 @@ neo_version_range=[26.1.2.122,26.2)
+ loader_version_range=[1,)
+ 
+ mod_id=codechickenlib
+-mod_version=4.7.0+26.1.2-port.2
++mod_version=4.7.0+26.1.2-port.3
 diff --git a/src/main/java/codechicken/lib/CodeChickenLib.java b/src/main/java/codechicken/lib/CodeChickenLib.java
-index 31fc27092a2a90620e02f56f99c62403c70c1f52..96f9389c5f696fc7ee68c8deea1d36cc176690c1 100644
+index 31fc270..96f9389 100644
 --- a/src/main/java/codechicken/lib/CodeChickenLib.java
 +++ b/src/main/java/codechicken/lib/CodeChickenLib.java
 @@ -3,6 +3,7 @@ package codechicken.lib;
@@ -26,8 +36,21 @@ index 31fc27092a2a90620e02f56f99c62403c70c1f52..96f9389c5f696fc7ee68c8deea1d36cc
  
          CCLCommands.init();
          CCLNetwork.init(modBus, container);
+diff --git a/src/main/java/codechicken/lib/data/MCDataInput.java b/src/main/java/codechicken/lib/data/MCDataInput.java
+index 498ce3b..e851867 100644
+--- a/src/main/java/codechicken/lib/data/MCDataInput.java
++++ b/src/main/java/codechicken/lib/data/MCDataInput.java
+@@ -656,7 +656,7 @@ public interface MCDataInput {
+      */
+     default <T> T readRegistryId() {
+         Identifier rName = readResourceLocation();
+-        return readRegistryIdDirect(unsafeCast(requireNonNull(BuiltInRegistries.REGISTRY.get(rName), "Registry " + rName + " not found.")));
++        return readRegistryIdDirect(unsafeCast(requireNonNull(BuiltInRegistries.REGISTRY.getValue(rName), "Registry " + rName + " not found.")));
+     }
+ 
+     default <T> T readWithCodec(StreamDecoder<? super FriendlyByteBuf, T> codec) {
 diff --git a/src/main/java/codechicken/lib/fluid/FluidUtils.java b/src/main/java/codechicken/lib/fluid/FluidUtils.java
-index 7784442476dd158aa7956ef8ace34842cbe289e1..5862134058d9c86ae73c31294175a61a9546c532 100644
+index 7784442..5862134 100644
 --- a/src/main/java/codechicken/lib/fluid/FluidUtils.java
 +++ b/src/main/java/codechicken/lib/fluid/FluidUtils.java
 @@ -2,14 +2,21 @@ package codechicken.lib.fluid;
@@ -56,7 +79,7 @@ index 7784442476dd158aa7956ef8ace34842cbe289e1..5862134058d9c86ae73c31294175a61a
          if (stack.isEmpty()) {
 diff --git a/src/main/java/codechicken/lib/internal/mixin/MinecraftMixin.java b/src/main/java/codechicken/lib/internal/mixin/MinecraftMixin.java
 deleted file mode 100644
-index 2a371524c3e8fa29437efe7c730a30beb75bd7f5..0000000000000000000000000000000000000000
+index 2a37152..0000000
 --- a/src/main/java/codechicken/lib/internal/mixin/MinecraftMixin.java
 +++ /dev/null
 @@ -1,25 +0,0 @@
@@ -87,7 +110,7 @@ index 2a371524c3e8fa29437efe7c730a30beb75bd7f5..00000000000000000000000000000000
 -}
 diff --git a/src/main/java/codechicken/lib/inventory/container/modular/CursorHelper.java b/src/main/java/codechicken/lib/inventory/container/modular/CursorHelper.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3c11e33f44602e3effac0335c1125f58c54224f
+index 0000000..c3c11e3
 --- /dev/null
 +++ b/src/main/java/codechicken/lib/inventory/container/modular/CursorHelper.java
 @@ -0,0 +1,103 @@
@@ -196,7 +219,7 @@ index 0000000000000000000000000000000000000000..c3c11e33f44602e3effac0335c1125f5
 +}
 diff --git a/src/main/java/codechicken/lib/inventory/container/modular/DataSync.java b/src/main/java/codechicken/lib/inventory/container/modular/DataSync.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..56694129ef395c0440ed653d349651ddf5af14dd
+index 0000000..5669412
 --- /dev/null
 +++ b/src/main/java/codechicken/lib/inventory/container/modular/DataSync.java
 @@ -0,0 +1,10 @@
@@ -212,7 +235,7 @@ index 0000000000000000000000000000000000000000..56694129ef395c0440ed653d349651dd
 +}
 diff --git a/src/main/java/codechicken/lib/inventory/container/modular/SlotGroup.java b/src/main/java/codechicken/lib/inventory/container/modular/SlotGroup.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..2472487689dc5055bc132cd447cf5126227a3820
+index 0000000..2472487
 --- /dev/null
 +++ b/src/main/java/codechicken/lib/inventory/container/modular/SlotGroup.java
 @@ -0,0 +1,116 @@
@@ -333,7 +356,7 @@ index 0000000000000000000000000000000000000000..2472487689dc5055bc132cd447cf5126
 +    }
 +}
 diff --git a/src/main/resources/mixins.codechickenlib.json b/src/main/resources/mixins.codechickenlib.json
-index 9ff4c0bcb4f2a72b1d64d19a8316bde67c3b9488..9448a797a5a73ae04b38c92240d4f030e9c4c198 100644
+index 9ff4c0b..9448a79 100644
 --- a/src/main/resources/mixins.codechickenlib.json
 +++ b/src/main/resources/mixins.codechickenlib.json
 @@ -11,7 +11,6 @@
