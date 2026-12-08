@@ -56,6 +56,8 @@ public class DraconicEvolution {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, com.brandon3055.draconicevolution.blocks.tileentity.TileDislocationInhibitor::onPickupXp);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.brandon3055.draconicevolution.blocks.tileentity.TileDislocationInhibitor::onLevelUnload);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.brandon3055.draconicevolution.blocks.tileentity.TileCelestialManipulator::onServerStopped);
+        // DA #83: the guide is GuideME only; old Patchouli guide books open it instead.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.brandon3055.draconicevolution.integration.guideme.GuideMECompat::onRightClickItem);
 
         // port-26.1.2: BC Utils.loadOptionalMod удалён -> ModList.get().isLoaded
         if (ModList.get().isLoaded("computercraft")) {

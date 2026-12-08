@@ -2,7 +2,7 @@
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",
-      "modid": "patchouli"
+      "modid": "guideme"
     },
     {
       "type": "draconicevolution:config",
@@ -16,9 +16,9 @@
     "#c:dusts/draconium"
   ],
   "result": {
-    "id": "patchouli:guide_book",
+    "id": "guideme:guide",
     "components": {
-      "patchouli:book": "draconicevolution:guide"
+      "guideme:guide_id": "draconicevolution:guide"
     }
   }
 }

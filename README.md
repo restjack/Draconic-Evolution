@@ -24,9 +24,9 @@ Our add-on blocks in 3D: [Draconic Ascension wiki](https://restjack.github.io/Dr
 | --- | --- |
 | ![Control tab: core power and next tier preview](.github/readme/monitor-settings-control.png) | ![Stats tab: net flow chart and averages](.github/readme/monitor-settings-stats.png) |
 
-| Energy core screen (In / Out / Net, rate graph) | In-game guide (Patchouli book; same guide in GuideME, hold G) |
+| Energy core screen (In / Out / Net, rate graph) | In-game guide (GuideME; hold G over an item) |
 | --- | --- |
-| ![Energy core screen with stored, in, out, net, time to full and the rate graph](.github/readme/core-screen.png) | ![Draconic Evolution Guide book, first page](.github/readme/guide-book.png) |
+| ![Energy core screen with stored, in, out, net, time to full and the rate graph](.github/readme/core-screen.png) | ![GuideME page for the Core Monitor](.github/readme/guideme-core-monitor.png) |
 
 **Core Monitor screen sizes** (panels facing the same way join into one screen; bigger shows more):
 
@@ -66,7 +66,7 @@ More: [Display tab](.github/readme/monitor-settings-display.png) · [Pylons tab]
 | Pylons | Green (input) or red (output) textures and particles, and the new mode named on the action bar when toggled. |
 | Stabilizer beam force field | Living things in a stabilizer beam are pushed out and take half a heart (server options: damage, push, players, mobs). |
 | Jade tooltips | Core, pylons and stabilizers (Shift for in/out and time to full/empty). |
-| In-game guide | A Patchouli book (*Draconic Evolution Guide*, 41 entries) and the same guide for GuideME (hold **G** over an item). Crafted from a Book and Draconium Dust; the Information Tablet opens it too. |
+| In-game guide | The *Draconic Evolution Guide* for GuideME (hold **G** over an item). Craft it as a book from a Book and Draconium Dust; the Information Tablet opens it too. Old Patchouli guide books open it as well. |
 | Ore crusher compat | Draconium ore crushes into 3 Draconium Dust (plus each machine's usual bonus) in EnderIO's SAG Mill, Oritech's Pulverizer, Energized Power's Pulverizer, FTB IC's Macerator and LTXI's grinder. Each recipe loads only when that mod is installed (`data/draconicevolution/recipe/compat/`). Switch: `crusherOreRecipes`. |
 | HD textures | Two built-in resource packs, *Draconic Evolution: core & pylons 32×* and *64×*, plus *Classic 16×16*. |
 
@@ -76,7 +76,7 @@ Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.6
 
 ## Installing
 
-There are **no prebuilt downloads**. Draconic Evolution's licence does not allow redistributing the mod, so build it yourself (below). Put the three jars in `mods/` on **every client and the server**, and remove any older Draconic Evolution jar first (two copies crash the game). Optional on clients: Jade (tooltips), JEI (fusion recipes), Patchouli or GuideME (guide), CC: Tweaked (monitor peripheral).
+There are **no prebuilt downloads**. Draconic Evolution's licence does not allow redistributing the mod, so build it yourself (below). Put the three jars in `mods/` on **every client and the server**, and remove any older Draconic Evolution jar first (two copies crash the game). Optional on clients: Jade (tooltips), JEI (fusion recipes), GuideME (guide; put it on the server too, or the Information Tablet and the book recipe can't work), CC: Tweaked (monitor peripheral).
 
 | File (from the build) | Provides |
 | --- | --- |
@@ -135,7 +135,7 @@ and missing values are filled with the defaults, so a file holding only the `Ext
 - Chaos Guardian fight: upstream reports it getting stuck in one attack mode, double spawns and an invulnerable crystal after a mid-fight restart. Back up before fighting. (The "crash on right-clicking a guardian crystal" report was caused by another mod, Cognition, and does not apply to this port.)
 - Reactor: upstream reports it sometimes jumping straight to 2,500 °C on start-up. Test a reactor in a copy of your world first.
 - Ender Collection module: bound to an EnderStorage chest, it still sends to the default one (upstream #1996). Without EnderStorage it uses the vanilla ender chest as intended.
-- The Information Tablet has no recipe (also true in official 1.21.1; it needs Project Intelligence).
+- The Information Tablet has no recipe (also true in official 1.21.1). Here it opens the GuideME guide.
 
 ---
 
