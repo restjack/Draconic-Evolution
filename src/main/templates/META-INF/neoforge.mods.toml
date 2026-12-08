@@ -68,9 +68,9 @@ versionRange = "[29.0,)"
 ordering = "NONE"
 side = "BOTH"
 [[dependencies.${mod_id}]]
-modId = "patchouli"
+modId = "guideme"
 type = "optional"
-versionRange = "[26.1,)"
+versionRange = "[0,)"
 ordering = "NONE"
 side = "BOTH"
 
