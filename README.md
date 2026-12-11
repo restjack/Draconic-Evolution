@@ -6,7 +6,7 @@
 
 Current build: **`3.1.4-unofficial-1.43`** (jar `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar`; earlier builds were named `port.3-eli.N`).
 
-Add-on: [Draconic Ascension](https://github.com/restjack/Draconic-Ascension) (Fusion Conductor, Field and Ward Crystals, Rift wireless power and more) needs this build. CodeChicken Lib (LGPL) is also on [its own release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.2); Draconic Evolution and Brandon's Core must be built (their licence allows no public uploads).
+Add-on: [Draconic Ascension](https://github.com/restjack/Draconic-Ascension) (Fusion Conductor, Field and Ward Crystals, Rift wireless power and more) needs this build. CodeChicken Lib (LGPL) has [its own releases page](https://github.com/restjack/CodeChickenLib/releases), but that is still `port.2`; this build needs `port.3`, so take the CodeChicken Lib jar from the build below. Draconic Evolution and Brandon's Core must be built (their licence allows no public uploads).
 
 ## A look at it
 
@@ -70,7 +70,7 @@ More: [Display tab](.github/readme/monitor-settings-display.png) · [Pylons tab]
 | Ore crusher compat | Draconium ore crushes into 3 Draconium Dust (plus each machine's usual bonus) in EnderIO's SAG Mill, Oritech's Pulverizer, Energized Power's Pulverizer, FTB IC's Macerator and LTXI's grinder. Each recipe loads only when that mod is installed (`data/draconicevolution/recipe/compat/`). Switch: `crusherOreRecipes`. |
 | HD textures | Two built-in resource packs, *Draconic Evolution: core & pylons 32×* and *64×*, plus *Classic 16×16*. |
 
-Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.6`, CodeChicken Lib `4.7.0+26.1.2-port.3`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
+Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.7`, CodeChicken Lib `4.7.0+26.1.2-port.3`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
 
 **1.43 changes the network format** (channel version 2, for crystals with 128+ receivers). Update the server and every client together: a 1.42 client can't join a 1.43 server, and the other way round.
 
@@ -81,7 +81,7 @@ There are **no prebuilt downloads**. Draconic Evolution's licence does not allow
 | File (from the build) | Provides |
 | --- | --- |
 | `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
-| `BrandonsCore-3.2.1+26.1.2-port.6.jar` | Brandon's Core |
+| `BrandonsCore-3.2.1+26.1.2-port.7.jar` | Brandon's Core |
 | `codechickenlib-4.7.0+26.1.2-port.3.jar` | CodeChickenLib |
 
 Sharing the jars privately with your own modpack/server players is covered by brandon3055's modpack permission. Please don't upload them anywhere public.
@@ -154,7 +154,7 @@ Use Java 25 and Minecraft **26.1.2** with NeoForge **26.1.2.126**. Place the fol
 | File | Provides |
 | --- | --- |
 | `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
-| `BrandonsCore-3.2.1+26.1.2-port.6.jar` | Brandon’s Core |
+| `BrandonsCore-3.2.1+26.1.2-port.7.jar` | Brandon’s Core |
 | `codechickenlib-4.7.0+26.1.2-port.3.jar` | CodeChicken Lib and its embedded Quack library |
 
 ### Classic 16×16 textures
