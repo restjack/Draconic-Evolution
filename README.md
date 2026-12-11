@@ -6,7 +6,7 @@
 
 Current build: **`3.1.4-unofficial-1.43`** (jar `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar`; earlier builds were named `port.3-eli.N`).
 
-Add-on: [Draconic Ascension](https://github.com/restjack/Draconic-Ascension) (Fusion Conductor, Field and Ward Crystals, Rift wireless power and more) needs this build. CodeChicken Lib (LGPL) has [its own releases page](https://github.com/restjack/CodeChickenLib/releases), but that is still `port.2`; this build needs `port.3`, so take the CodeChicken Lib jar from the build below. Draconic Evolution and Brandon's Core must be built (their licence allows no public uploads).
+Add-on: [Draconic Ascension](https://github.com/restjack/Draconic-Ascension) (Fusion Conductor, Field and Ward Crystals, Rift wireless power and more) needs this build. CodeChicken Lib (LGPL) can be downloaded ready-made from [its `port.3` release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.3), the same jar the build below makes. Draconic Evolution and Brandon's Core must be built (their licence allows no public uploads).
 
 ## A look at it
 
