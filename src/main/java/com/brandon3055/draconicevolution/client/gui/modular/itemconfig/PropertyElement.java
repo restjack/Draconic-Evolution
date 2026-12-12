@@ -132,6 +132,8 @@ public class PropertyElement extends GuiElement<PropertyElement> {
                 .constrain(RIGHT, match(get(RIGHT)))
                 .constrain(TOP, relative(get(TOP), 10));
         valueLabel.setTextSupplier(() -> Component.literal(data.displayValue).withStyle(valueLabel.isMouseOver() ? AQUA : DARK_AQUA));
+        slideBg.valueLabel = valueLabel;
+        slideBg.valueText = () -> data.displayValue;
 
         if (advanced && data.propUniqueName == null) {
             GuiButton globalButton = ConfigurableItemGui.TOOLKIT.createIconButton(this, 8, 8, () -> BCGuiTextures.get(data.isGlobal ? "dark/global_icon" : "dark/global_icon_inactive"))
@@ -324,6 +326,9 @@ public class PropertyElement extends GuiElement<PropertyElement> {
 
     private static class SliderBackground extends GuiElement<SliderBackground> implements BackgroundRender {
         private GuiSlider slider;
+        //The value text sits on the track; the track leaves a gap behind it so the text is not struck through (DA #414).
+        private GuiElement<?> valueLabel;
+        private Supplier<String> valueText;
 
         public SliderBackground(@NotNull GuiParent<?> parent) {
             super(parent);
@@ -334,7 +339,17 @@ public class PropertyElement extends GuiElement<PropertyElement> {
             if (slider != null && (slider.isDragging() || slider.isMouseOver())) {
                 render.rect(xMin(), yMin(), xSize(), ySize(), 0x60475b6a);
             }
-            render.rect(xMin(), yMin() + (ySize() / 2F) - 1, xSize(), 2, 0xFF808080);
+            double lineY = yMin() + (ySize() / 2F) - 1;
+            if (valueLabel != null && valueText != null) {
+                double centre = valueLabel.xMin() + (valueLabel.xSize() / 2D);
+                double halfGap = (render.font().width(valueText.get()) / 2D) + 2;
+                double gapLeft = Math.max(xMin(), centre - halfGap);
+                double gapRight = Math.min(xMax(), centre + halfGap);
+                if (gapLeft > xMin()) render.rect(xMin(), lineY, gapLeft - xMin(), 2, 0xFF808080);
+                if (gapRight < xMax()) render.rect(gapRight, lineY, xMax() - gapRight, 2, 0xFF808080);
+            } else {
+                render.rect(xMin(), lineY, xSize(), 2, 0xFF808080);
+            }
             render.rect(xMin(), yMin(), 1, ySize(), 0xFF808080);
             render.rect(xMin() + xSize() - 1, yMin(), 1, ySize(), 0xFF808080);
         }
