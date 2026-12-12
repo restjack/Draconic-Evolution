@@ -165,7 +165,7 @@ public class ConfigurableItemGui extends ContainerGuiProvider<ConfigurableItemMe
         GuiSlots slots = new GuiSlots(scroll.getContentElement(), screenAccess, menu.curios, 1)
                 .setSlotOverlay(this::renderSlotOverlay)
                 .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
-                .setEmptyIconI(i -> com.brandon3055.brandonscore.client.gui.modular.sprite.Material.fromAtlas(net.minecraft.client.renderer.Sheets.GUI_SHEET, EquipmentManager.getIcons(menu.inventory.player).get(i).toString()))
+                .setEmptyIconI(i -> curioSlotIcon(EquipmentManager.getIcons(menu.inventory.player).get(i)))
                 .constrain(LEFT, match(scroll.getContentElement().get(LEFT)))
                 .constrain(TOP, match(scroll.getContentElement().get(TOP)));
 
@@ -444,6 +444,19 @@ public class ConfigurableItemGui extends ContainerGuiProvider<ConfigurableItemMe
     private void openModulesGui() {
         gui.getScreen().onClose();
         DraconicNetwork.sendOpenModuleConfig(gui.mc().player.registryAccess());
+    }
+
+    /**
+     * Curios slot icons come from {@link EquipmentManager#getIcons} as texture paths ("ns:textures/slot/x.png"), but the
+     * slot draws a sprite from the GUI atlas ("ns:slot/x"). Same conversion as ModularItemGui, so empty Curios slots no
+     * longer draw as missing textures on this screen.
+     */
+    private static com.brandon3055.brandonscore.client.gui.modular.sprite.Material curioSlotIcon(net.minecraft.resources.Identifier texture) {
+        String path = texture.getPath();
+        if (path.startsWith("textures/") && path.endsWith(".png")) {
+            path = path.substring("textures/".length(), path.length() - ".png".length());
+        }
+        return com.brandon3055.brandonscore.client.gui.modular.sprite.Material.fromAtlas(net.minecraft.client.renderer.Sheets.GUI_SHEET, texture.withPath(path).toString());
     }
 
     private static Map<InputConstants.Key, Integer> MULTI_BIND_INDEX_MAP = new HashMap<>();

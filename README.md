@@ -4,7 +4,7 @@
 > Our own fixes are also offered upstream as [TasteFu1/Draconic-Evolution#1](https://github.com/TasteFu1/Draconic-Evolution/pull/1).
 > Not affiliated with or endorsed by brandon3055. All credit for Draconic Evolution goes to him; the port itself is TasteFu1's and MehanikTMYT's work.
 
-Current build: **`3.1.4-unofficial-1.43`** (jar `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar`; earlier builds were named `port.3-eli.N`).
+Current build: **`3.1.4-unofficial-1.44`** (jar `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.44.jar`; earlier builds were named `port.3-eli.N`).
 
 Add-on: [Draconic Ascension](https://github.com/restjack/Draconic-Ascension) (Fusion Conductor, Field and Ward Crystals, Rift wireless power and more) needs this build. CodeChicken Lib (LGPL) can be downloaded ready-made from [its `port.3` release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.3), the same jar the build below makes. Draconic Evolution and Brandon's Core must be built (their licence allows no public uploads).
 
@@ -54,7 +54,7 @@ More: [Display tab](.github/readme/monitor-settings-display.png) · [Pylons tab]
 | JEI fusion recipes | The port only had EMI support. The server now sends fusion recipes to clients (needed since MC 1.21.2) and a JEI category shows them. Needs this build on the server too. |
 | Crystal Binder crash | Holding a bound binder no longer crashes the game (26.1 line vertices need a line width). |
 | Quantum Energy Tunnel | A capacitor's energy-link module no longer sticks at "0% linking" after a disconnect when the capacitor is empty; the core pays the re-link charge (upstream #1968). |
-| More upstream bug fixes | Crafted modular items stack (#2040). Auto-Feed no longer eats infinite foods (#2017). Mob Grinder XP can be piped out as any `c:experience` liquid (#1955). Core blocks are tagged `c:relocation_not_supported`, so AE2 Spatial IO won't move them (#1931). |
+| More upstream bug fixes | Crafted modular items stack (#2040). Auto-Feed no longer eats infinite foods (#2017). Mob Grinder XP can be piped out as any `c:experience` liquid (#1955). Core blocks are tagged `c:relocation_not_supported`, so AE2 Spatial IO won't move them (#1931). Empty Curios slots on the item config screen (C) show their slot icons instead of a missing texture. |
 | Upstream 1.21 fixes (open PRs [#2044](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2044), [#2046](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2046), [#2050](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2050), [#2051](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2051), [#2052](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2052), [#2053](https://github.com/Draconic-Inc/Draconic-Evolution/pull/2053)) | Stabilizer disintegration, Draconium Chest losing shift-clicked items, constant module re-saves, night-vision packet spam, crystals/pylons/reactors keeping far chunks loaded, crystal network spam, dislocator limits. #2052 is adapted to the port; #2053's arena-check commit is left out on purpose (it can stop the guardian spawning on servers with view distance < 8). |
 
 ### Extras (each can be switched off, see below)
@@ -70,7 +70,7 @@ More: [Display tab](.github/readme/monitor-settings-display.png) · [Pylons tab]
 | Ore crusher compat | Draconium ore crushes into 3 Draconium Dust (plus each machine's usual bonus) in EnderIO's SAG Mill, Oritech's Pulverizer, Energized Power's Pulverizer, FTB IC's Macerator and LTXI's grinder. Each recipe loads only when that mod is installed (`data/draconicevolution/recipe/compat/`). Switch: `crusherOreRecipes`. |
 | HD textures | Two built-in resource packs, *Draconic Evolution: core & pylons 32×* and *64×*, plus *Classic 16×16*. |
 
-Mod version string: `3.1.4-unofficial-1.43` (Brandon's Core `3.2.1+26.1.2-port.7`, CodeChicken Lib `4.7.0+26.1.2-port.3`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
+Mod version string: `3.1.4-unofficial-1.44` (Brandon's Core `3.2.1+26.1.2-port.7`, CodeChicken Lib `4.7.0+26.1.2-port.3`). Needs NeoForge **26.1.2.126 or newer** (below 26.2), Minecraft 26.1.2, Java 25.
 
 **1.43 changes the network format** (channel version 2, for crystals with 128+ receivers). Update the server and every client together: a 1.42 client can't join a 1.43 server, and the other way round.
 
@@ -80,7 +80,7 @@ There are **no prebuilt downloads**. Draconic Evolution's licence does not allow
 
 | File (from the build) | Provides |
 | --- | --- |
-| `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
+| `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.44.jar` | Draconic Evolution |
 | `BrandonsCore-3.2.1+26.1.2-port.7.jar` | Brandon's Core |
 | `codechickenlib-4.7.0+26.1.2-port.3.jar` | CodeChickenLib |
 
@@ -153,7 +153,7 @@ Use Java 25 and Minecraft **26.1.2** with NeoForge **26.1.2.126**. Place the fol
 
 | File | Provides |
 | --- | --- |
-| `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` | Draconic Evolution |
+| `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.44.jar` | Draconic Evolution |
 | `BrandonsCore-3.2.1+26.1.2-port.7.jar` | Brandon’s Core |
 | `codechickenlib-4.7.0+26.1.2-port.3.jar` | CodeChicken Lib and its embedded Quack library |
 
