@@ -89,9 +89,7 @@ public class EnergyCrystal extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, List<Component> tooltip) {
-        if (techLevel == TechLevel.CHAOTIC) {
-            tooltip.add(Component.translatable("tooltip.draconicevolution.chaotic_crystal.range").withStyle(ChatFormatting.GRAY));
-        }
+        tooltip.add(Component.translatable("tooltip.draconicevolution.crystal.range", TileCrystalBase.linkRangeForTier(techLevel.index)).withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, tooltip);
     }
 

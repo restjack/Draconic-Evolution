@@ -824,7 +824,7 @@
   "tile.draconicevolution.dislocation_inhibitor.info": "Stops magnets from pulling items near it.",
   "tooltip.draconicevolution.bow.damage": "%s Max Attack Damage",
   "tooltip.draconicevolution.bow.energy_per_shot": "%s OP/shot",
-  "tooltip.draconicevolution.chaotic_crystal.range": "Link range 256 blocks. Both ends must be loaded for energy to flow.",
+  "tooltip.draconicevolution.crystal.range": "Link range %s blocks. Both ends must be loaded for energy to flow.",
   "tile.draconicevolution.dislocation_inhibitor.info2": "Right-click: box size and offset per axis, which magnets, redstone. Shift-right-click: next cube size.",
   "gui.draconicevolution.dislocation_inhibitor.title": "Dislocation Normalization Field",
   "gui.draconicevolution.dislocation_inhibitor.info": "How it works",
