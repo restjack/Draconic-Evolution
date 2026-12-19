@@ -58,8 +58,11 @@ public final class CrystalFXRenderer {
         // custom-geometry storage merges them into one buffer, one parameter upload and one draw call.
         Map<Identifier, RecordingConsumer> batches = new LinkedHashMap<>();
         float partialTick = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        // DA #518: effects outside the view are not built (rings, beams and their ends behind the camera or off screen).
+        var frustum = event.getFrustum();
         for (var effect : ACTIVE) {
             if (!effect.isAlive() || !effect.belongsTo(event.getLevel())) continue;
+            if (frustum != null && !frustum.isVisible(effect.cullBox())) continue;
             var vertices = batches.computeIfAbsent(effect.texture(), texture -> new RecordingConsumer());
             vertices.begin();
             effect.render(vertices, event.getCamera(), partialTick);

@@ -6,6 +6,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -67,6 +68,43 @@ public abstract class CrystalFXBase<T extends BlockEntity & IENetEffectTile> ext
 
     protected void setPosition(Vec3D pos) {
         setPos(pos.x, pos.y, pos.z);
+    }
+
+    /** DA #518: the box an effect draws in, for CrystalFXRenderer's view check (beams set theirs from end to end). */
+    public AABB cullBox() {
+        return getBoundingBox().inflate(1.0);
+    }
+
+    /**
+     * DA #518: the four billboard corners of {@link #getRenderVectors} for this camera rotation, before scale and
+     * offset (x, y, z each), worked out once per rotation instead of once per particle.
+     */
+    private static final float[] CORNERS = new float[12];
+    private static final Quaternionf CORNERS_FOR = new Quaternionf(Float.NaN, Float.NaN, Float.NaN, Float.NaN);
+    private static final Vector3f CORNER = new Vector3f();
+    private static final float[] UNIT = {-1F, -1F, 1F, -1F, 1F, 1F, -1F, 1F};
+
+    protected static float[] corners(Camera camera) {
+        Quaternionf q = camera.rotation();
+        if (!q.equals(CORNERS_FOR)) {
+            CORNERS_FOR.set(q);
+            for (int i = 0; i < 4; i++) {
+                CORNER.set(UNIT[i * 2], UNIT[i * 2 + 1], 0F).rotate(q);
+                CORNERS[i * 3] = CORNER.x;
+                CORNERS[i * 3 + 1] = CORNER.y;
+                CORNERS[i * 3 + 2] = CORNER.z;
+            }
+        }
+        return CORNERS;
+    }
+
+    /** One billboard quad as {@link #getRenderVectors} placed it, with the effects' usual UV order and full light. */
+    protected static void billboard(com.mojang.blaze3d.vertex.VertexConsumer buffer, float[] c, float viewX, float viewY, float viewZ, float scale,
+                                    float r, float g, float b, float a, float minU, float maxU, float minV, float maxV) {
+        buffer.addVertex(c[0] * scale + viewX, c[1] * scale + viewY, c[2] * scale + viewZ).setColor(r, g, b, a).setUv(maxU, maxV).setUv2(240, 240);
+        buffer.addVertex(c[3] * scale + viewX, c[4] * scale + viewY, c[5] * scale + viewZ).setColor(r, g, b, a).setUv(maxU, minV).setUv2(240, 240);
+        buffer.addVertex(c[6] * scale + viewX, c[7] * scale + viewY, c[8] * scale + viewZ).setColor(r, g, b, a).setUv(minU, minV).setUv2(240, 240);
+        buffer.addVertex(c[9] * scale + viewX, c[10] * scale + viewY, c[11] * scale + viewZ).setColor(r, g, b, a).setUv(minU, maxV).setUv2(240, 240);
     }
 
     protected Vector3f[] getRenderVectors(Camera renderInfo, float viewX, float viewY, float viewZ, float scale) {

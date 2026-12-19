@@ -70,6 +70,44 @@ public class CrystalFXRing extends CrystalFXBase<TileCrystalBase> {
         return net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES;
     }
 
+    /**
+     * DA #518: the ring's random values (rFloat3, rFloat4, direction and the two sub-orbit jitters per particle). The
+     * old render re-seeded the random with the block position every frame and drew them again, so they never change:
+     * drawn once here, for the most particles a ring shows, in the same order.
+     */
+    private static final int MAX_PARTICLES = 100;
+    private float[] randoms;
+
+    private float[] randoms() {
+        if (randoms == null) {
+            random.setSeed(rSeed);
+            float[] out = new float[MAX_PARTICLES * 5];
+            for (int i = 0; i < MAX_PARTICLES; i++) {
+                out[i * 5] = random.nextFloat();
+                out[i * 5 + 1] = random.nextFloat();
+                out[i * 5 + 2] = random.nextBoolean() ? 1 : -1;
+                out[i * 5 + 3] = random.nextFloat();
+                out[i * 5 + 4] = random.nextFloat();
+            }
+            randoms = out;
+        }
+        return randoms;
+    }
+
+    /**
+     * Particles in a ring: 20 to 100 by distance as before (all 100 within about 4 blocks, 20 from about 25 blocks),
+     * and DA #518: from 32 blocks fewer again, down to 8 at 96 blocks and beyond (they are a few pixels there).
+     */
+    static double particleCount(double distSq) {
+        double mipLevel = Math.max(0, Math.min(1, (distSq - 20) / 600D));
+        double count = 20 + (80 * (1 - mipLevel));
+        if (distSq > 32 * 32) {
+            double far = Math.min(1, (Math.sqrt(distSq) - 32) / 64D);
+            count *= 1 - 0.6 * far;
+        }
+        return count;
+    }
+
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
         if (!renderEnabled || AtlasTextureHelper.ENERGY_PARTICLE == null || AtlasTextureHelper.ENERGY_PARTICLE[0] == null) {
@@ -78,48 +116,45 @@ public class CrystalFXRing extends CrystalFXBase<TileCrystalBase> {
 
         boolean wierless = tile.getCrystalType() == EnergyCrystal.CrystalType.WIRELESS;
 
-        random.setSeed(rSeed);
+        float[] rand = randoms();
         float animTime = ClientEventHandler.elapsedTicks + age + partialTicks;
-
-        //region variables
+        float[] corners = corners(camera);
 
         Vec3 view = camera.position();
         float viewX = (float) (this.x - view.x());
         float viewY = (float) (this.y - view.y());
         float viewZ = (float) (this.z - view.z());
-        double mipLevel = Math.max(0, Math.min(1, (camera.blockPosition().distToCenterSqr(x, y, z) - 20) / 600D));
+        double distSq = camera.blockPosition().distToCenterSqr(x, y, z);
+        double mipLevel = Math.max(0, Math.min(1, (distSq - 20) / 600D));
 
-        //endregion
+        int texIndex = (ClientEventHandler.elapsedTicks) % AtlasTextureHelper.ENERGY_PARTICLE.length;
+        TextureAtlasSprite sprite = AtlasTextureHelper.ENERGY_PARTICLE[texIndex];
+        float eMinU = sprite.getU0(), eMaxU = sprite.getU1(), eMinV = sprite.getV0(), eMaxV = sprite.getV1();
+        TextureAtlasSprite orb = AtlasTextureHelper.ORB_PARTICLE;
+        float oMinU = orb.getU0(), oMaxU = orb.getU1(), oMinV = orb.getV0(), oMaxV = orb.getV1();
+        float ir = wierless ? 1 : 0;
+        float ig = wierless ? 0 : 1;
+        float ib = wierless ? 0 : 1;
 
-        //region GLRender
-
-        double pCount = 20 + (80 * (1 - mipLevel));//Minecraft.getInstance().gameSettings.fancyGraphics ? 35 : 15;TODO?
-        for (int i = 0; i < pCount; i++) {
+        double pCount = particleCount(distSq);
+        for (int i = 0; i < pCount && i < MAX_PARTICLES; i++) {
             double rotation = i / pCount * (3.141 * 2D) + animTime / 80D;
 
-            float rFloat3 = random.nextFloat();
-            float rFloat4 = random.nextFloat();
+            float rFloat3 = rand[i * 5];
+            float rFloat4 = rand[i * 5 + 1];
 
             //region Shadow
-
             float scale = 0.01F + (rFloat4 * 0.05F) + ((float) mipLevel * 0.2F);
-            float a = 1;
-            float r = rCol;
-            float g = gCol;
-            float b = bCol;
-
             rotation -= 0.05F;
             //endregion
 
             //region Sub Circular Calculation
-
             double subRotationRadius = (0.1 * rFloat3) + 0.02;
-            double dir = random.nextBoolean() ? 1 : -1;
-            double sy = Math.cos(dir * rotation * (rFloat3 * 10) * (1 - (random.nextFloat() * 0.2F))) * subRotationRadius;
-            double sx = Math.sin(dir * rotation * (rFloat3 * 10) * (1 - (random.nextFloat() * 0.2F))) * subRotationRadius;
+            double dir = rand[i * 5 + 2];
+            double sy = Math.cos(dir * rotation * (rFloat3 * 10) * (1 - (rand[i * 5 + 3] * 0.2F))) * subRotationRadius;
+            double sx = Math.sin(dir * rotation * (rFloat3 * 10) * (1 - (rand[i * 5 + 4] * 0.2F))) * subRotationRadius;
             float drawY = viewY + (float) sy;
             double renderRadius = 0.4 + sx;
-
             //endregion
 
             //region Circular Calculation
@@ -129,18 +164,7 @@ public class CrystalFXRing extends CrystalFXBase<TileCrystalBase> {
             float drawZ = viewZ + (float) oz;
             //endregion
 
-            int texIndex = (ClientEventHandler.elapsedTicks) % AtlasTextureHelper.ENERGY_PARTICLE.length;
-            TextureAtlasSprite sprite = AtlasTextureHelper.ENERGY_PARTICLE[texIndex];
-            float minU = sprite.getU0();
-            float maxU = sprite.getU1();
-            float minV = sprite.getV0();
-            float maxV = sprite.getV1();
-
-            Vector3f[] renderVector = getRenderVectors(camera, drawX, drawY, drawZ, scale);
-            buffer.addVertex(renderVector[0].x(), renderVector[0].y(), renderVector[0].z()).setColor(r, g, b, a).setUv(maxU, maxV).setUv2(240, 240);
-            buffer.addVertex(renderVector[1].x(), renderVector[1].y(), renderVector[1].z()).setColor(r, g, b, a).setUv(maxU, minV).setUv2(240, 240);
-            buffer.addVertex(renderVector[2].x(), renderVector[2].y(), renderVector[2].z()).setColor(r, g, b, a).setUv(minU, minV).setUv2(240, 240);
-            buffer.addVertex(renderVector[3].x(), renderVector[3].y(), renderVector[3].z()).setColor(r, g, b, a).setUv(minU, maxV).setUv2(240, 240);
+            billboard(buffer, corners, drawX, drawY, drawZ, scale, rCol, gCol, bCol, 1, eMinU, eMaxU, eMinV, eMaxV);
 
             //region Inner
             scale = 0.01F + (rFloat4 * 0.04F) * (float) Math.sin((animTime + i) / 30) + ((float) mipLevel * 0.05F);
@@ -150,25 +174,8 @@ public class CrystalFXRing extends CrystalFXBase<TileCrystalBase> {
             renderRadius = 0.4;
             ox = Math.sin(rotation) * renderRadius;
             oz = Math.cos(rotation) * renderRadius;
-            drawX = viewX + (float) ox;
-            drawY = viewY;
-            drawZ = viewZ + (float) oz;
-
-            r = wierless ? 1 : 0;
-            g = wierless ? 0 : 1;
-            b = wierless ? 0 : 1;
-
-            minU = AtlasTextureHelper.ORB_PARTICLE.getU0();
-            maxU = AtlasTextureHelper.ORB_PARTICLE.getU1();
-            minV = AtlasTextureHelper.ORB_PARTICLE.getV0();
-            maxV = AtlasTextureHelper.ORB_PARTICLE.getV1();
-            renderVector = getRenderVectors(camera, drawX, drawY, drawZ, scale);
-            buffer.addVertex(renderVector[0].x(), renderVector[0].y(), renderVector[0].z()).setColor(r, g, b, a).setUv(maxU, maxV).setUv2(240, 240);
-            buffer.addVertex(renderVector[1].x(), renderVector[1].y(), renderVector[1].z()).setColor(r, g, b, a).setUv(maxU, minV).setUv2(240, 240);
-            buffer.addVertex(renderVector[2].x(), renderVector[2].y(), renderVector[2].z()).setColor(r, g, b, a).setUv(minU, minV).setUv2(240, 240);
-            buffer.addVertex(renderVector[3].x(), renderVector[3].y(), renderVector[3].z()).setColor(r, g, b, a).setUv(minU, maxV).setUv2(240, 240);
+            billboard(buffer, corners, viewX + (float) ox, viewY, viewZ + (float) oz, scale, ir, ig, ib, 1, oMinU, oMaxU, oMinV, oMaxV);
         }
-//        endregion
     }
 
 }
