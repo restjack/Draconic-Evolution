@@ -2,9 +2,19 @@
 
 #moj_import <brandonscore:math.glsl>
 
+#ifdef DE_BATCHED
+#moj_import <draconicevolution:crystal_batch_params.glsl>
+flat in vec4 vColourMip;
+flat in float vFlowDir;
+#define Colour vColourMip.rgb
+#define Mipmap vColourMip.a
+#define FlowDir vFlowDir
+#else
 #moj_import <brandonscore:bc_params.glsl>
 #define Colour BaseColor.rgb
 #define Mipmap Decay
+#define FlowDir Transition
+#endif
 //uniform vec2 Angle;
 
 in vec2 texCoord0;
@@ -36,7 +46,7 @@ void main() {
     // I/O crystal mode (Transition = +1 Input, -1 Output, 0 none): bright bands travel away from the block on Input
     // and into it on Output, tinted aqua / gold like the wrench message; brighter toward the tip (Input) or the base
     // (Output) so a still frame still shows the way. Fades out with distance like the noise.
-    float dir = Transition;
+    float dir = FlowDir;
     if (dir != 0.0) {
         float amt = 1.0 - Mipmap;
         float h = clamp(flowH, 0.0, 1.0);

@@ -99,6 +99,7 @@ public class DEClient {
         ClientEventHandler.init(modBus);
         AtlasTextureHelper.init(modBus);
         com.brandon3055.draconicevolution.client.render.effect.CrystalFXRenderer.init(modBus);
+        com.brandon3055.draconicevolution.client.render.tile.CrystalBatch.register(); // DA #518
         KeyBindings.init(modBus);
         DEGuiTextures.init(modBus);
     }

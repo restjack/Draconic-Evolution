@@ -498,6 +498,8 @@ public class DEConfig {
     public static boolean blockEffectRendering;
     public static int blockEffectRenderDistance;
     public static boolean showEnergyAsRF;
+    /** DA #518: energy crystal blocks share shader draws (about 64 crystals a draw) instead of one draw each. */
+    public static boolean batchedCrystalDraws = true;
     //    public static boolean otherShaders;
     public static boolean itemDislocatorSound;
 
@@ -545,6 +547,11 @@ public class DEConfig {
                         + "0 = DE's defaults (core 256, stabilizers and pylons 64). Lower it to save frames near big bases.")
                 .setDefaultInt(0)
                 .onSync((tag, type) -> blockEffectRenderDistance = tag.getInt());
+        clientTag.getValue("batchedCrystalDraws")
+                .setComment("Energy crystal blocks near you share their shader draws (up to 64 crystals in one) instead of one draw each. "
+                        + "Same look, much less frame time in big crystal networks. Set false to draw each crystal on its own as before.")
+                .setDefaultBoolean(true)
+                .onSync((tag, type) -> batchedCrystalDraws = tag.getBoolean());
         clientTag.getValue("showEnergyAsRF")
                 .setComment("Show energy as RF instead of OP on the energy core screen, its graph and Jade tooltips. Display only: 1 OP = 1 RF (FE).")
                 .setDefaultBoolean(false)

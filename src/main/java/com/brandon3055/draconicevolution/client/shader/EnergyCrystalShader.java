@@ -14,8 +14,18 @@ import java.util.Map;
 /** Original energy-crystal noise program, with extraction-owned BCParams instead of GL uniforms. */
 public final class EnergyCrystalShader extends BCShader<EnergyCrystalShader> {
     private final Map<VertexFormat.Mode, RenderPipeline> pipelines = new EnumMap<>(VertexFormat.Mode.class);
+    private final boolean batched;
     public EnergyCrystalShader() {
-        super(Identifier.fromNamespaceAndPath("draconicevolution", "energy_crystal"), DefaultVertexFormat.POSITION_TEX);
+        this(false);
+    }
+    /**
+     * DA #518: {@code batched} = the same program with {@code DE_BATCHED}: many crystals in one draw, each crystal's
+     * matrix, colour, distance fade and flow in an entry after the shared block
+     * ({@link com.brandon3055.draconicevolution.client.render.tile.CrystalBatch}). Vertices carry the entry in Color.
+     */
+    public EnergyCrystalShader(boolean batched) {
+        super(Identifier.fromNamespaceAndPath("draconicevolution", "energy_crystal"), batched ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_TEX);
+        this.batched = batched;
     }
     public void setColour(float r, float g, float b) { uniform(64).glUniform4f(r, g, b, 1); }
     public void setMipmap(float value) { uniform(100).glUniform1f(value); }
@@ -32,13 +42,17 @@ public final class EnergyCrystalShader extends BCShader<EnergyCrystalShader> {
     }
     @Override
     public RenderPipeline pipeline(VertexFormat.Mode mode) {
-        return pipelines.computeIfAbsent(mode, m -> RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath("draconicevolution", "pipeline/energy_crystal_" + m.name().toLowerCase(Locale.ROOT)))
-                .withVertexShader(Identifier.fromNamespaceAndPath("draconicevolution", "core/energy_crystal"))
-                .withFragmentShader(Identifier.fromNamespaceAndPath("draconicevolution", "core/energy_crystal"))
-                .withVertexFormat(DefaultVertexFormat.POSITION_TEX, m)
-                .withUniform("BCParams", UniformType.UNIFORM_BUFFER)
-                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                .withDepthStencilState(DepthStencilState.DEFAULT).withCull(false).build());
+        return pipelines.computeIfAbsent(mode, m -> {
+            var builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("draconicevolution", "pipeline/energy_crystal_" + (batched ? "batched_" : "") + m.name().toLowerCase(Locale.ROOT)))
+                    .withVertexShader(Identifier.fromNamespaceAndPath("draconicevolution", "core/energy_crystal"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath("draconicevolution", "core/energy_crystal"))
+                    .withVertexFormat(batched ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_TEX, m)
+                    .withUniform("BCParams", UniformType.UNIFORM_BUFFER)
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .withDepthStencilState(DepthStencilState.DEFAULT).withCull(false);
+            if (batched) builder.withShaderDefine("DE_BATCHED").withShaderDefine("CRYSTAL_SLOTS", com.brandon3055.draconicevolution.client.render.tile.CrystalBatch.SLOTS);
+            return builder.build();
+        });
     }
 }

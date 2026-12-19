@@ -39,6 +39,10 @@ public class DEShaders {
     public static final com.brandon3055.draconicevolution.client.shader.EnergyCrystalShader ENERGY_CRYSTAL =
             new com.brandon3055.draconicevolution.client.shader.EnergyCrystalShader()
                     .onShaderApplied(shader -> shader.getTimeUniform().glUniform1f((float) (ClientUtils.getRenderTime() / 20)));
+    /** DA #518: the crystal block renderer's shared draw (same program and clock as {@link #ENERGY_CRYSTAL}). */
+    public static final com.brandon3055.draconicevolution.client.shader.EnergyCrystalShader ENERGY_CRYSTAL_BATCHED =
+            new com.brandon3055.draconicevolution.client.shader.EnergyCrystalShader(true)
+                    .onShaderApplied(shader -> shader.getTimeUniform().glUniform1f((float) (ClientUtils.getRenderTime() / 20)));
 
     public static final DEEffectShader reactorShader = new DEEffectShader("reactor", "reactor", DefaultVertexFormat.POSITION_TEX, false, true, true, false, false, false);
     public static final DEEffectShader reactorShieldShader = new DEEffectShader("reactor", "reactor_shield", DefaultVertexFormat.POSITION_TEX, true, true, true, false, false, false);
@@ -98,7 +102,7 @@ public class DEShaders {
         reactorBeamShader.onShaderApplied(shader -> shader.getTimeUniform().glUniform1f(shieldTime() * 0.4F));
         modBus.addListener((RegisterRenderPipelinesEvent event) -> {
             for (var shader : new com.brandon3055.brandonscore.client.shader.BCShader<?>[]{TOOL_BASE_SHADER, TOOL_GEM_SHADER, TOOL_TRACE_SHADER, TOOL_BLADE_SHADER,
-                    BOW_STRING_SHADER, CHESTPIECE_GEM_SHADER, CHESTPIECE_SHIELD_SHADER, ENERGY_CRYSTAL, TOOL_CHAOS_SHADER, reactorShader, reactorShieldShader, reactorBeamShader, chaosBlockShader, shieldShader, energyCoreShader, explosionShader, explosionFlashShader, REACTOR_GUI, REACTOR_SHIELD_GUI}) {
+                    BOW_STRING_SHADER, CHESTPIECE_GEM_SHADER, CHESTPIECE_SHIELD_SHADER, ENERGY_CRYSTAL, ENERGY_CRYSTAL_BATCHED, TOOL_CHAOS_SHADER, reactorShader, reactorShieldShader, reactorBeamShader, chaosBlockShader, shieldShader, energyCoreShader, explosionShader, explosionFlashShader, REACTOR_GUI, REACTOR_SHIELD_GUI}) {
                 event.registerPipeline(shader.pipeline(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS));
                 event.registerPipeline(shader.pipeline(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES));
                 event.registerPipeline(shader.pipeline(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLE_STRIP));

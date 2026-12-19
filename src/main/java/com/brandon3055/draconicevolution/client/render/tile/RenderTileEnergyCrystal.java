@@ -37,6 +37,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
+import org.joml.Matrix4f;
 
 /**
  * Created by brandon3055 on 6/11/2016.
@@ -64,7 +65,16 @@ public class RenderTileEnergyCrystal implements BlockEntityRenderer<TileCrystalB
     }
 
     public static class State extends BlockEntityRenderState {
+        /** The per-frame path (batchedCrystalDraws off): this frame's geometry, built through CCL. */
         ExtractedModel geometry;
+        /** DA #518 cached path: the I/O crystal's base (null for Relay / Wireless) and the matrix that places it. */
+        ExtractedModel base;
+        Matrix4f baseMat;
+        /** The crystal far away (plain texture), or null when it goes to the shared shader draw. */
+        ExtractedModel plain;
+        float[] xyzuv;
+        Matrix4f crystalMat;
+        float r, g, b, mipmap, flowDir, nx, ny = 1, nz;
     }
 
     @Override
@@ -74,15 +84,130 @@ public class RenderTileEnergyCrystal implements BlockEntityRenderer<TileCrystalB
     public void extractRenderState(TileCrystalBase tile, State state, float partialTicks, Vec3 cameraPosition,
                                    ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
+        state.geometry = null;
+        state.base = null;
+        state.plain = null;
+        state.xyzuv = null;
+        if (CrystalBatch.enabled()) {
+            extractCached(tile, partialTicks, state);
+            return;
+        }
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         extractGeometry(tile, partialTicks, new PoseStack(), capture, state.lightCoords,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         state.geometry = capture.finish();
     }
 
+    private static final Matrix4f SCRATCH = new Matrix4f();
+
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        if (state.geometry != null) {
+            state.geometry.submit(poseStack, collector);
+            return;
+        }
+        if (state.crystalMat == null) return;
+        if (state.base != null) submitPlaced(state.base, state.baseMat, poseStack, collector);
+        if (state.plain != null) {
+            submitPlaced(state.plain, state.crystalMat, poseStack, collector);
+        } else if (state.xyzuv != null) {
+            SCRATCH.set(poseStack.last().pose()).mul(state.crystalMat);
+            CrystalBatch.add(SCRATCH, state.crystalMat, collector, state.xyzuv, state.r, state.g, state.b, state.mipmap,
+                    state.flowDir, state.nx, state.ny, state.nz);
+        }
+    }
+
+    private static void submitPlaced(ExtractedModel model, Matrix4f mat, PoseStack poseStack, SubmitNodeCollector collector) {
+        poseStack.pushPose();
+        poseStack.mulPose(mat);
+        model.submit(poseStack, collector);
+        poseStack.popPose();
+    }
+
+    // DA #518: each model captured once in its own space (no per-frame CCL pipeline run); placed with the same CCL
+    // matrices as extractGeometry below, now through the pose. Light 240 and overlay as that code had them.
+    private float[] fullXyzuv, halfXyzuv;
+    private ExtractedModel baseModel;
+    private final ExtractedModel[] fullPlain = new ExtractedModel[4], halfPlain = new ExtractedModel[4];
+
+    private static ExtractedModel capture(CCModel model, RenderType type, int baseColour) {
+        ExtractedModel.Capture capture = new ExtractedModel.Capture();
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        ccrs.brightness = 240;
+        ccrs.overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        ccrs.baseColour = baseColour;
+        ccrs.bind(type, capture);
+        DEModelEmission.render(model, ccrs, new Matrix4());
+        ccrs.baseColour = -1;
+        return capture.finish();
+    }
+
+    private static float[] xyzuv(CCModel model) {
+        java.util.List<ExtractedModel.Vertex> verts = capture(model, crystalType, 0xFFFFFFFF).batches().getFirst().vertices();
+        float[] out = new float[verts.size() * 5];
+        int o = 0;
+        for (ExtractedModel.Vertex v : verts) {
+            out[o++] = v.x();
+            out[o++] = v.y();
+            out[o++] = v.z();
+            out[o++] = v.u();
+            out[o++] = v.v();
+        }
+        return out;
+    }
+
+    private void extractCached(TileCrystalBase te, float partialTicks, State state) {
+        int tier = te.getTier();
+        Player player = Minecraft.getInstance().player;
+        BlockPos pos = te.getBlockPos();
+        double x = (player == null ? pos.getX() + 0.5 : player.getX()) - (pos.getX() + 0.5);
+        double y = (player == null ? pos.getY() + 0.5 : player.getY()) - (pos.getY() + 0.5);
+        double z = (player == null ? pos.getZ() + 0.5 : player.getZ()) - (pos.getZ() + 0.5);
+        double mm = MathHelper.clip((((x * x) + (y * y) + (z * z) - 5) / 4096), 0, 1);
+        state.r = COLOURS[tier][0];
+        state.g = COLOURS[tier][1];
+        state.b = COLOURS[tier][2];
+        state.mipmap = (float) mm;
+        state.flowDir = 0F;
+        state.nx = 0F;
+        state.ny = 1F;
+        state.nz = 0F;
+        Matrix4 mat = new Matrix4();
+        boolean io = te instanceof TileCrystalDirectIO;
+        if (io) {
+            TileCrystalDirectIO ioTile = (TileCrystalDirectIO) te;
+            net.minecraft.core.Direction f = ioTile.facing.get();
+            state.flowDir = ioTile.outputMode.get() ? -1F : 1F;
+            state.nx = f.getStepX();
+            state.ny = f.getStepY();
+            state.nz = f.getStepZ();
+            if (baseModel == null) baseModel = capture(crystalBase, crystalBaseType, 0xFFFFFFFF);
+            mat.translate(0.5, 1, 0.5);
+            mat.scale(-0.5);
+            mat.apply(Rotation.sideOrientation(f.getOpposite().get3DDataValue(), 0).at(new Vector3(0, 1, 0)));
+            state.base = baseModel;
+            state.baseMat = mat.toMatrix4f();
+        } else {
+            mat.translate(Vector3.CENTER);
+            mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+            mat.scale(-0.5);
+        }
+        mat.rotate((ClientEventHandler.elapsedTicks + partialTicks) / 400F, new Vector3(0, 1, 0));
+        state.crystalMat = mat.toMatrix4f();
+        if (mm < 1) {
+            if (io) {
+                if (halfXyzuv == null) halfXyzuv = xyzuv(crystalHalf);
+                state.xyzuv = halfXyzuv;
+            } else {
+                if (fullXyzuv == null) fullXyzuv = xyzuv(crystalFull);
+                state.xyzuv = fullXyzuv;
+            }
+        } else {
+            ExtractedModel[] plain = io ? halfPlain : fullPlain;
+            if (plain[tier] == null) plain[tier] = capture(io ? crystalHalf : crystalFull, fallBackType, Colour.packRGBA(r[tier], g[tier], b[tier], 1F));
+            state.plain = plain[tier];
+        }
     }
 
     private void extractGeometry(TileCrystalBase te, float partialTicks, PoseStack mStack, MultiBufferSource getter, int packedLight, int packedOverlay) {
