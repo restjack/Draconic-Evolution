@@ -502,6 +502,10 @@ public class DEConfig {
     public static boolean batchedCrystalDraws = true;
     //    public static boolean otherShaders;
     public static boolean itemDislocatorSound;
+    /** DA #518: generator smoke and flames only in view, fewer far away, a shared budget a tick. */
+    public static boolean generatorFewerParticles = true;
+    /** DA #518: nearby working generators share one looping sound. */
+    public static boolean generatorSharedSound = true;
 
     /** eli.8: unit shown for energy values (display only; 1 OP = 1 RF/FE). */
     public static String energyUnit() {
@@ -592,6 +596,18 @@ public class DEConfig {
                 .setComment("Enable / Disable item dislocator pickup sound")
                 .setDefaultBoolean(true)
                 .onSync((tag, type) -> itemDislocatorSound = tag.getBoolean());
+        clientTag.getValue("generatorFewerParticles")
+                .setComment("Generators make their smoke and flame particles only when in front of you, half as many from 8 to 16 blocks, "
+                        + "and at most 16 particle rolls a tick for all generators together. One generator close by looks the same. "
+                        + "Set false for a particle roll from every working generator within 16 blocks every tick, as before.")
+                .setDefaultBoolean(true)
+                .onSync((tag, type) -> generatorFewerParticles = tag.getBoolean());
+        clientTag.getValue("generatorSharedSound")
+                .setComment("Working generators in the same 8x8x8 block area share one running sound instead of one each. "
+                        + "A big generator room sounds quieter and plays a few sounds instead of hundreds. "
+                        + "Set false for one sound per working generator, as before.")
+                .setDefaultBoolean(true)
+                .onSync((tag, type) -> generatorSharedSound = tag.getBoolean());
     }
 
     //Common properties

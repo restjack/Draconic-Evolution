@@ -231,6 +231,10 @@ public class TileGenerator extends TileBCore implements IRSSwitchable, MenuProvi
             return;
         }
         RandomSource rand = level.getRandom();
+        // DA #518: with generatorFewerParticles on, only in view, fewer far away, and a shared budget a tick.
+        if (!com.brandon3055.draconicevolution.client.sound.GeneratorGroups.rollParticles(this, rand)) {
+            return;
+        }
 
         double p = 0.0625;
         if (rand.nextInt(17 - (mode.get().index * 4)) == 0) {

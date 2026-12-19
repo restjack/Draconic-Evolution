@@ -35,7 +35,8 @@ public class GeneratorSoundHandler implements ISidedTileHandler {
 
     @Override
     public void tick() {
-        if (!tile.active.get()) {
+        // DA #518: with generatorSharedSound on, only the lead generator of a group of nearby ones plays (GeneratorGroups).
+        if (!tile.active.get() || !GeneratorGroups.leadsSound(tile)) {
             if (activeSound != null) {
                 activeSound.fadeDown = true;
                 if (activeSound.isStopped()) {
