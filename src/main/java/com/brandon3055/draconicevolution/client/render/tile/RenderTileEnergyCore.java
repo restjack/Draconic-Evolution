@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
+import com.brandon3055.draconicevolution.client.render.CachedModel;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 
@@ -89,6 +90,11 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
 
     public static class State extends BlockEntityRenderState {
         ExtractedModel geometry;
+        /** DA #518: this frame's cached pieces in draw order (beams are still built each frame), and the tinted inner core. */
+        final java.util.List<CachedModel.Placed> pieces = new java.util.ArrayList<>();
+        CachedModel innerCore;
+        org.joml.Matrix4f innerMat;
+        int innerColour, innerLight;
         ExtractedBuildGuide guide;
         net.minecraft.client.renderer.block.BlockModelRenderState plainCore; // eli.8: effects off -> the plain core block
     }
@@ -102,10 +108,10 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         state.guide = tile.buildGuide.get() && tile.getMultiBlockDef() != null
                 ? ExtractedBuildGuide.extract(tile.getLevel(), tile.getBlockPos(), tile.getMultiBlockDef(), partialTicks) : null;
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        extractGeometry(tile, partialTicks, new PoseStack(), capture, state.lightCoords,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-        state.geometry = capture.finish();
+        state.geometry = null;
+        state.pieces.clear();
+        state.innerCore = null;
+        extractCached(tile, partialTicks, state);
         state.plainCore = null;
         if (!com.brandon3055.draconicevolution.DEConfig.blockEffectRendering && tile.active.get()) {
             // An active core block is invisible (RenderShape); with effects off draw its inactive model so the block stays visible.
@@ -119,32 +125,122 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
         if (state.plainCore != null) state.plainCore.submitMultiLayer(poseStack, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
         if (state.guide != null) state.guide.submit(poseStack, collector);
         if (state.geometry != null) state.geometry.submit(poseStack, collector);
+        if (state.innerCore != null) state.innerCore.submitTinted(poseStack, collector, state.innerMat, state.innerColour, state.innerLight);
+        for (CachedModel.Placed piece : state.pieces) piece.submit(poseStack, collector);
     }
 
-    private void extractGeometry(TileEnergyCore te, float partialTicks, PoseStack poseStack, MultiBufferSource getter, int packedLight, int packedOverlay) {
+    // DA #518: the core and stabilizer sphere models captured once in their own space and placed with the same CCL
+    // matrices through the pose (they were run through CCL every frame). Colours, light and overlay as the old code
+    // left them in CCRenderState; shader parameters are taken each frame as before. The beams are still built each frame.
+    private CachedModel innerCoreModel, fancyCoreModel, stabInnerModel, stabOuterModel;
+    private final CachedModel[] legacyCoreModel = new CachedModel[2];
+
+    private static CachedModel capture(CCModel model, RenderType type, int baseColour, int brightness, int overlay) {
+        return CachedModel.capture(buffers -> {
+            CCRenderState ccrs = CCRenderState.instance();
+            ccrs.reset();
+            ccrs.overlay = overlay;
+            ccrs.baseColour = baseColour;
+            ccrs.brightness = brightness;
+            ccrs.bind(type, buffers);
+            DEModelEmission.render(model, ccrs, new Matrix4());
+        });
+    }
+
+    /** CCRenderState.reset()'s values, which the outer core and the spheres were drawn with. */
+    private static int resetOverlay() {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        return ccrs.overlay;
+    }
+
+    private static int resetBrightness() {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        return ccrs.brightness;
+    }
+
+    private static int resetColour() {
+        CCRenderState ccrs = CCRenderState.instance();
+        ccrs.reset();
+        return ccrs.baseColour;
+    }
+
+    private void extractCached(TileEnergyCore te, float partialTicks, State state) {
         if (!com.brandon3055.draconicevolution.DEConfig.blockEffectRendering) return; // client safety switch (eli.5)
         if (!te.active.get()) {
             return;
         }
-
-        Matrix4 mat = new Matrix4(poseStack);
-        CCRenderState ccrs = CCRenderState.instance();
-        ccrs.reset();
-        ccrs.brightness = packedLight;
-        ccrs.overlay = packedOverlay;
-
+        Matrix4 mat = new Matrix4();
         float rotation = (ClientEventHandler.elapsedTicks + partialTicks) / 2F;
         double scale = SCALES[te.tier.get() - 1];
 
-        renderInnerCore(te, ccrs, mat, getter, partialTicks, rotation, scale);
-        ccrs.reset();
+        // Inner core (renderInnerCore)
+        int brightness = (int) Math.abs(Math.sin((float) ClientEventHandler.elapsedTicks / 100f) * 100f);
+        if (innerCoreModel == null) innerCoreModel = capture(modelEnergyCore, innerCoreType, -1, 0,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        Matrix4 coreMat = mat.copy();
+        coreMat.translate(Vector3.CENTER);
+        coreMat.scale(scale * -0.65, scale * -0.65, scale * -0.65);
+        coreMat.rotate(rotation * MathHelper.torad, new Vector3(0F, 1F, 0.5F).normalize());
+        state.innerCore = innerCoreModel;
+        state.innerMat = coreMat.toMatrix4f();
+        state.innerColour = te.getColour();
+        state.innerLight = 140 + brightness;
+
+        // Outer core
         if (te.legacyRender.get()) {
-            renderLegacyOuterCore(te, ccrs, mat, getter, partialTicks, rotation, scale);
+            int t8 = te.tier.get() == 8 ? 1 : 0;
+            if (legacyCoreModel[t8] == null) legacyCoreModel[t8] = capture(modelEnergyCore, outerCoreType,
+                    t8 == 1 ? Colour.packRGBA(0.95F, 0.45F, 0F, 1F) : Colour.packRGBA(0.2F, 1F, 1F, 1F), resetBrightness(), resetOverlay());
+            Matrix4 overlayMatRef = mat.copy();
+            overlayMatRef.translate(0.5, 0.5, 0.5);
+            overlayMatRef.scale(scale * -0.7, scale * -0.7, scale * -0.7);
+            overlayMatRef.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
+            state.pieces.add(new CachedModel.Placed(legacyCoreModel[t8].frame(), overlayMatRef.toMatrix4f()));
         } else {
-            renderFancyOuterCore(te, ccrs, mat, getter, partialTicks, rotation, scale);
+            setFancyUniforms(te);
+            if (fancyCoreModel == null) fancyCoreModel = capture(modelEnergyCore, coreShaderType, resetColour(), resetBrightness(), resetOverlay());
+            Matrix4 overlayMat = mat.copy();
+            overlayMat.translate(Vector3.CENTER);
+            overlayMat.scale(scale * -0.7, scale * -0.7, scale * -0.7);
+            overlayMat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
+            state.pieces.add(new CachedModel.Placed(fancyCoreModel.frame(), overlayMat.toMatrix4f()));
         }
 
-        renderStabilizers(te, ccrs, mat, getter, partialTicks);
+        // Stabilizers (renderStabilizers)
+        if (!te.stabilizersValid.get()) {
+            return;
+        }
+        if (stabInnerModel == null) stabInnerModel = capture(modelStabilizerSphere, innerStabType, 0x00FFFFFF, 240, resetOverlay());
+        if (stabOuterModel == null) stabOuterModel = capture(modelStabilizerSphere, outerStabType, 0x00FFFF7F, 240, resetOverlay());
+        for (ManagedPos posOffset : te.stabilizerPositions) {
+            Matrix4 smat = mat.copy();
+            smat.translate(-posOffset.get().getX() + 0.5, -posOffset.get().getY() + 0.5, -posOffset.get().getZ() + 0.5);
+            Direction facing = Direction.getNearest(posOffset.get(), Direction.NORTH);
+            if (facing.getAxis() == Direction.Axis.X || facing.getAxis() == Direction.Axis.Y) {
+                smat.rotate(-90F * MathHelper.torad, new Vector3(-facing.getStepY(), facing.getStepX(), 0).normalize());
+            } else if (facing == Direction.SOUTH) {
+                smat.rotate(180F * MathHelper.torad, new Vector3(0, 1, 0).normalize());
+            }
+            smat.rotate(90F * MathHelper.torad, new Vector3(1, 0, 0).normalize());
+
+            ExtractedModel.Capture beams = new ExtractedModel.Capture();
+            renderStabilizerBeam(te, smat, beams, posOffset.get(), partialTicks);
+            state.pieces.add(new CachedModel.Placed(beams.finish(), null));
+            if (te.tier.get() >= 5) {
+                smat.scale(-1.2F, -0.5F, -1.2F);
+            } else {
+                smat.scale(-0.45, -0.45, -0.45);
+            }
+            Matrix4 innerMat = smat.copy();
+            innerMat.scale(0.9F, 0.9F, 0.9F);
+            innerMat.rotate((ClientEventHandler.elapsedTicks + partialTicks) * MathHelper.torad, new Vector3(0, -1, 0));
+            state.pieces.add(new CachedModel.Placed(stabInnerModel.frame(), innerMat.toMatrix4f()));
+            smat.scale(1.1F, 1.1F, 1.1F);
+            smat.rotate((ClientEventHandler.elapsedTicks + partialTicks) * 0.5F * MathHelper.torad, new Vector3(0, 1, 0));
+            state.pieces.add(new CachedModel.Placed(stabOuterModel.frame(), smat.toMatrix4f()));
+        }
     }
 
     public void renderInnerCore(TileEnergyCore te, CCRenderState ccrs, Matrix4 mat, MultiBufferSource getter, float partialTicks, float rotation, double scale) {
@@ -160,6 +256,16 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
     }
 
     public void renderFancyOuterCore(TileEnergyCore te, CCRenderState ccrs, Matrix4 mat, MultiBufferSource getter, float partialTicks, float rotation, double scale) {
+        setFancyUniforms(te);
+        ccrs.bind(coreShaderType, getter);
+        Matrix4 overlayMat = mat.copy();
+        overlayMat.translate(Vector3.CENTER);
+        overlayMat.scale(scale * -0.7, scale * -0.7, scale * -0.7);
+        overlayMat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
+        DEModelEmission.render(modelEnergyCore, ccrs, overlayMat);
+    }
+
+    private static void setFancyUniforms(TileEnergyCore te) {
         DEShaders.energyCoreActivation.glUniform1f(1);
         boolean t8 = te.tier.get() == 8;
 
@@ -180,22 +286,6 @@ public class RenderTileEnergyCore implements BlockEntityRenderer<TileEnergyCore,
         DEShaders.energyCoreFrameColour.glUniform3f(frame[0], frame[1], frame[2]);
         DEShaders.energyCoreRotTriColour.glUniform3f(triangle[0], triangle[1], triangle[2]);
         DEShaders.energyCoreEffectColour.glUniform3f(effect[0], effect[1], effect[2]);
-
-
-//        DEShaders.energyCoreFrameColour.glUniform3f(0.1F, 0.1F, 0.1F);
-//        DEShaders.energyCoreRotTriColour.glUniform3f(0.4F, 0F, 0.6F); //Default
-////        DEShaders.energyCoreRotTriColour.glUniform3f(0.65F, 0.15F, 0F); //Default tier 8
-//        DEShaders.energyCoreEffectColour.glUniform3f(0.0F, 0.95F, 0.95F); //Default
-////        DEShaders.energyCoreEffectColour.glUniform3f(1F, 0.5F, 0F); //Default Tier 8
-////        DEShaders.energyCoreEffectColour.glUniform3f(1F, 1F, 1F);
-
-
-        ccrs.bind(coreShaderType, getter);
-        Matrix4 overlayMat = mat.copy();
-        overlayMat.translate(Vector3.CENTER);
-        overlayMat.scale(scale * -0.7, scale * -0.7, scale * -0.7);
-        overlayMat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
-        DEModelEmission.render(modelEnergyCore, ccrs, overlayMat);
     }
 
     public void renderLegacyOuterCore(TileEnergyCore te, CCRenderState ccrs, Matrix4 mat, MultiBufferSource getter, float partialTicks, float rotation, double scale) {

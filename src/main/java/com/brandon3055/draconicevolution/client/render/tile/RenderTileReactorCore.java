@@ -55,19 +55,164 @@ public class RenderTileReactorCore implements BlockEntityRenderer<TileReactorCor
     private static final RenderType GUI_SHIELD_TYPE = DEShaders.REACTOR_SHIELD_GUI.renderType("reactor_shield_gui", null, VertexFormat.Mode.QUADS);
 
     public static final class State extends BlockEntityRenderState {
-        ExtractedModel geometry;
+        /** DA #518: the core and shield (cached vertices, this frame's shader parameters) and the matrix placing each. */
+        final java.util.List<ExtractedModel> models = new java.util.ArrayList<>(2);
+        final java.util.List<org.joml.Matrix4f> mats = new java.util.ArrayList<>(2);
+        final java.util.List<Beam> beams = new java.util.ArrayList<>();
     }
+
+    /** One shader beam: its render type with this frame's parameters, cached strip vertices, and the fade alpha. */
+    record Beam(RenderType type, float[] xyzuv, float fxState, boolean fadeReverse) {}
+
     @Override public State createRenderState() { return new State(); }
     @Override
     public void extractRenderState(TileReactorCore tile, State state, float partialTick, net.minecraft.world.phys.Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderState.extractBase(tile, state, breakProgress);
-        ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        extractGeometry(tile, partialTick, new PoseStack(), capture, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-        state.geometry = capture.finish();
+        state.models.clear();
+        state.mats.clear();
+        state.beams.clear();
+        extractCached(tile, partialTick, state);
     }
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        state.geometry.submit(pose, collector);
+        for (int i = 0; i < state.models.size(); i++) {
+            pose.pushPose();
+            pose.mulPose(state.mats.get(i));
+            state.models.get(i).submit(pose, collector);
+            pose.popPose();
+        }
+        for (Beam beam : state.beams) {
+            RenderType type = com.brandon3055.brandonscore.client.shader.ShaderDraw.withPose(beam.type(), pose.last().pose());
+            float[] g = beam.xyzuv();
+            float near = beam.fadeReverse() ? 0F : beam.fxState(), far = beam.fadeReverse() ? beam.fxState() : 0F;
+            collector.submitCustomGeometry(pose, type, (transform, buffer) -> {
+                for (int o = 0, n = 0; o + 4 < g.length; o += 5, n++) {
+                    buffer.addVertex(g[o], g[o + 1], g[o + 2]).setColor(1F, 1F, 1F, (n & 1) == 0 ? near : far).setUv(g[o + 3], g[o + 4]);
+                }
+            });
+        }
+    }
+
+    // DA #518: the core model's vertices in its own space, captured once (was run through CCL twice a frame, core and
+    // shield); placed with the same CCL matrix through the pose. Same model and shader parameters as before.
+    private static CCModel cachedFor;
+    private static java.util.List<ExtractedModel.Vertex> coreVertices;
+
+    private static java.util.List<ExtractedModel.Vertex> coreVertices() {
+        if (model == null) reloadModel();
+        if (cachedFor != model) {
+            ExtractedModel.Capture capture = new ExtractedModel.Capture();
+            CCRenderState ccrs = CCRenderState.instance();
+            ccrs.reset();
+            ccrs.bind(REACTOR_CORE_TYPE, capture);
+            DEModelEmission.render(model, ccrs, new Matrix4());
+            coreVertices = capture.finish().batches().getFirst().vertices();
+            cachedFor = model;
+        }
+        return coreVertices;
+    }
+
+    private static ExtractedModel shaded(RenderType type, java.util.List<ExtractedModel.Vertex> vertices) {
+        return new ExtractedModel(java.util.List.of(new ExtractedModel.Batch(com.brandon3055.brandonscore.client.shader.ShaderDraw.capture(type), vertices)));
+    }
+
+    /** Strip vertices by beam shape; a reactor's beams only change shape when its core grows or shrinks. */
+    private record BeamKey(Direction facing, double x, double y, double z, double widthStart, double widthEnd, float length, boolean fadeReverse, boolean highRes) {}
+    private static final java.util.Map<BeamKey, float[]> BEAMS = new java.util.HashMap<>();
+
+    private static float[] beamGeometry(Direction facing, Vec3D pos, double widthStart, double widthEnd, float length, boolean fadeReverse, boolean highRes) {
+        BeamKey key = new BeamKey(facing, pos.x, pos.y, pos.z, widthStart, widthEnd, length, fadeReverse, highRes);
+        float[] g = BEAMS.get(key);
+        if (g != null) return g;
+        if (BEAMS.size() > 512) BEAMS.clear();
+        float sides = highRes ? 599 : 99;
+        int count = (int) sides + 1;
+        g = new float[count * 10];
+        int o = 0;
+        for (int i = 0; i < sides + 1; i++) {
+            double angle = (i / sides) * (Math.PI * 2);
+            float sin = (float) MathHelper.sin(angle);
+            float cos = (float) MathHelper.cos(angle);
+            float texX = i / sides;
+            Vec3D point = pos.copy().radialOffset(facing.getAxis(), sin, cos, widthStart);
+            g[o++] = (float) point.x; g[o++] = (float) point.y; g[o++] = (float) point.z; g[o++] = texX; g[o++] = fadeReverse ? 0.1F : 1F;
+            point.offset(facing, length);
+            point.radialOffset(facing.getAxis(), sin, cos, widthEnd - widthStart);
+            g[o++] = (float) point.x; g[o++] = (float) point.y; g[o++] = (float) point.z; g[o++] = texX; g[o++] = 0F;
+        }
+        BEAMS.put(key, g);
+        return g;
+    }
+
+    private static void beam(State state, Direction facing, float fxState, Vec3D pos, double widthStart, double widthEnd, float length, boolean fadeReverse, boolean highRes) {
+        state.beams.add(new Beam(com.brandon3055.brandonscore.client.shader.ShaderDraw.capture(REACTOR_BEAM_TYPE),
+                beamGeometry(facing, pos, widthStart, widthEnd, length, fadeReverse, highRes), fxState, fadeReverse));
+    }
+
+    /** extractGeometry below, with the cached core and beams. The shader parameters are set in the same order. */
+    private void extractCached(TileReactorCore te, float partialTicks, State state) {
+        if (!com.brandon3055.draconicevolution.DEConfig.blockEffectRendering) return; // client safety switch (eli.5)
+        double diameter = te.getCoreDiameter();
+        float t = (float) (te.temperature.get() / TileReactorCore.MAX_TEMPERATURE);
+        float intensity = t <= 0.2 ? (float) MathUtils.map(t, 0, 0.2, 0, 0.3) : t <= 0.8 ? (float) MathUtils.map(t, 0.2, 0.8, 0.3, 1) : (float) MathUtils.map(t, 0.8, 1, 1, 1.3);
+        float shieldPower = (float) (te.maxShieldCharge.get() > 0 ? te.shieldCharge.get() / te.maxShieldCharge.get() : 0);
+        float animation = (te.coreAnimation + (partialTicks * (float) te.shaderAnimationState.get())) / 20F;
+
+        Matrix4 mat = new Matrix4();
+        mat.translate(0.5, 0.5, 0.5);
+        mat.scale(diameter);
+        mat.rotate((ClientEventHandler.elapsedTicks + partialTicks) / 400F, Vector3.Y_POS);
+
+        java.util.List<ExtractedModel.Vertex> verts = coreVertices();
+        DEShaders.reactorShader.uniform(96).glUniform1f(animation);
+        DEShaders.reactorShader.uniform(100).glUniform1f(intensity);
+        state.models.add(shaded(REACTOR_CORE_TYPE, verts));
+        state.mats.add(mat.toMatrix4f());
+        mat.scale(1.05);
+        DEShaders.reactorShieldShader.uniform(96).glUniform1f(animation);
+        DEShaders.reactorShieldShader.uniform(100).glUniform1f((0.7F * shieldPower) - (float) (1 - te.shaderAnimationState.get()));
+        state.models.add(shaded(REACTOR_SHIELD_TYPE, verts));
+        state.mats.add(mat.toMatrix4f());
+
+        float coreSize = (float) te.getCoreDiameter() / 2.3F;
+        float fxState = te.shieldAnimationState;
+
+        for (Direction direction : Direction.values()) {
+            TileReactorComponent component = te.getComponent(direction.getOpposite());
+            if (component == null) continue;
+            Direction facing = component.facing.get();
+            float dist = (float) Math.sqrt(component.getBlockPos().distSqr(te.getBlockPos()));
+
+            Vec3D pos1 = Vec3D.getCenter(component.getBlockPos()).subtract(new Vec3D(te.getBlockPos())).offset(facing, -0.35D);
+
+            if (component instanceof TileReactorInjector) {
+                Vec3D pos2 = pos1.copy().offset(facing, 0.6D);
+                DEShaders.reactorBeamType.glUniform1i(2);
+                DEShaders.reactorBeamFade.glUniform1f(1F);
+                DEShaders.reactorBeamPower.glUniform1f(fxState);
+                DEShaders.reactorBeamStartup.glUniform1f(fxState);
+                beam(state, facing, fxState, pos1, 0.1F, 0.1F, 0.6F, true, false);
+                DEShaders.reactorBeamFade.glUniform1f(0F);
+                beam(state, facing, fxState, pos2, 0.1F, coreSize / 1.5, dist - (coreSize * 1.3F), false, false);
+            } else {
+                Vec3D pos2 = pos1.copy().offset(facing, 0.8D);
+                DEShaders.reactorBeamType.glUniform1i(1);
+                DEShaders.reactorBeamFade.glUniform1f(1F);
+                DEShaders.reactorBeamPower.glUniform1f((float) te.animExtractState.get());
+                DEShaders.reactorBeamStartup.glUniform1f((float) te.animExtractState.get());
+                beam(state, facing, fxState, pos1, 0.263F, 0.263F, 0.8F, true, false);
+                DEShaders.reactorBeamFade.glUniform1f(0F);
+                beam(state, facing, fxState, pos2, 0.263F, coreSize / 2, dist - (coreSize * 1.3F), false, false);
+
+                DEShaders.reactorBeamType.glUniform1i(0);
+                DEShaders.reactorBeamFade.glUniform1f(1F);
+                DEShaders.reactorBeamPower.glUniform1f(fxState);
+                DEShaders.reactorBeamStartup.glUniform1f(fxState);
+                beam(state, facing, fxState, pos1, 0.355F, 0.355F, 0.8F, true, false);
+                DEShaders.reactorBeamFade.glUniform1f(0F);
+                beam(state, facing, fxState, pos2, 0.355F, coreSize, dist - coreSize, false, true);
+            }
+        }
     }
 
     public RenderTileReactorCore(BlockEntityRendererProvider.Context context) { reloadModel(); }
@@ -125,76 +270,6 @@ public class RenderTileReactorCore implements BlockEntityRenderer<TileReactorCor
             graphics.submitPictureInPictureRenderState(new com.brandon3055.draconicevolution.client.shader.ReactorGuiState(
                     -64, -64, 64, 64, geometry, new org.joml.Matrix3x2f(graphics.pose()), graphics.peekScissorStack()));
         });
-    }
-
-    private void extractGeometry(TileReactorCore te, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        if (!com.brandon3055.draconicevolution.DEConfig.blockEffectRendering) return; // client safety switch (eli.5)
-        Matrix4 mat = new Matrix4(poseStack);
-        CCRenderState ccrs = CCRenderState.instance();
-        ccrs.reset();
-        ccrs.brightness = packedLight;
-        ccrs.overlay = packedOverlay;
-
-        double diameter = te.getCoreDiameter();
-        float t = (float) (te.temperature.get() / TileReactorCore.MAX_TEMPERATURE);
-        float intensity = t <= 0.2 ? (float) MathUtils.map(t, 0, 0.2, 0, 0.3) : t <= 0.8 ? (float) MathUtils.map(t, 0.2, 0.8, 0.3, 1) : (float) MathUtils.map(t, 0.8, 1, 1, 1.3);
-        float shieldPower = (float) (te.maxShieldCharge.get() > 0 ? te.shieldCharge.get() / te.maxShieldCharge.get() : 0);
-        float animation = (te.coreAnimation + (partialTicks * (float) te.shaderAnimationState.get())) / 20F;
-
-        mat.translate(0.5, 0.5, 0.5);
-        mat.scale(diameter);
-        mat.rotate((ClientEventHandler.elapsedTicks + partialTicks) / 400F, Vector3.Y_POS);
-
-        renderCore(mat, ccrs, animation, te.shaderAnimationState.get(), intensity, shieldPower, partialTicks, buffers);
-
-        float coreSize = (float) te.getCoreDiameter() / 2.3F;
-        float fxState = te.shieldAnimationState;
-
-        for (Direction direction : Direction.values()) {
-            TileReactorComponent component = te.getComponent(direction.getOpposite());
-            if (component == null) continue;
-            Direction facing = component.facing.get();
-            float dist = (float) Math.sqrt(component.getBlockPos().distSqr(te.getBlockPos()));
-
-            Vec3D pos1 = Vec3D.getCenter(component.getBlockPos()).subtract(new Vec3D(te.getBlockPos())).offset(facing, -0.35D);
-
-            if (component instanceof TileReactorInjector) {
-                Vec3D pos2 = pos1.copy().offset(facing, 0.6D);
-
-                DEShaders.reactorBeamType.glUniform1i(2);
-                DEShaders.reactorBeamFade.glUniform1f(1F);
-                DEShaders.reactorBeamPower.glUniform1f(fxState);
-                DEShaders.reactorBeamStartup.glUniform1f(fxState);
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos1, 0.1F, 0.1F, 0.6F, true, false);
-
-                DEShaders.reactorBeamFade.glUniform1f(0F);
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos2, 0.1F, coreSize / 1.5, dist - (coreSize * 1.3F), false, false);
-            } else {
-                Vec3D pos2 = pos1.copy().offset(facing, 0.8D);
-
-                //Inner Inner
-                DEShaders.reactorBeamType.glUniform1i(1);
-                DEShaders.reactorBeamFade.glUniform1f(1F);
-                DEShaders.reactorBeamPower.glUniform1f((float) te.animExtractState.get());
-                DEShaders.reactorBeamStartup.glUniform1f((float) te.animExtractState.get());
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos1, 0.263F, 0.263F, 0.8F, true, false);
-
-                DEShaders.reactorBeamFade.glUniform1f(0F);
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos2, 0.263F, coreSize / 2, dist - (coreSize * 1.3F), false, false);
-
-                //Draw Outer
-                DEShaders.reactorBeamType.glUniform1i(0);
-                DEShaders.reactorBeamFade.glUniform1f(1F);
-                DEShaders.reactorBeamPower.glUniform1f(fxState);
-                DEShaders.reactorBeamStartup.glUniform1f(fxState);
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos1, 0.355F, 0.355F, 0.8F, true, false);
-
-                DEShaders.reactorBeamFade.glUniform1f(0F);
-                renderShaderBeam(ccrs, facing, fxState, buffers, poseStack, pos2, 0.355F, coreSize, dist - coreSize, false, true);
-            }
-
-            ccrs.reset();
-        }
     }
 
     public void renderShaderBeam(CCRenderState ccrs, Direction facing, float fxState, MultiBufferSource buffers, PoseStack poseStack, Vec3D pos, double widthStart, double widthEnd, float length, boolean fadeReverse, boolean highRes) {
