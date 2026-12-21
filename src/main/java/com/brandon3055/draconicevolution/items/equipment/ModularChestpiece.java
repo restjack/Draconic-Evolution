@@ -66,7 +66,7 @@ public class ModularChestpiece extends Item implements IModularArmor, IDEEquipme
 
     @Override
     public boolean canEquip(ItemStack stack, LivingEntity livingEntity, String slotID) {
-        if (!slotID.equals("body") || !EquipmentManager.findItem(e -> e.getItem() instanceof ModularChestpiece, livingEntity).isEmpty()) {
+        if (!slotID.equals("body") || !EquipmentManager.findItem(e -> e != stack && e.getItem() instanceof ModularChestpiece, livingEntity).isEmpty()) {
             return false;
         }
 
