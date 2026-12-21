@@ -258,7 +258,11 @@ public interface IModularItem extends IItemExtension, IFusionDataTransfer {
             multiplier *= speedSetting;
         }
 
-        stack.set(ItemData.DESTROY_SPEED_DATA, new DestroySpeedData(multiplier, speedSetting, aoeSetting));
+        // DA #609: an uncharged tool on default settings keeps no data, so fresh tools still match exactly.
+        DestroySpeedData speedData = new DestroySpeedData(multiplier, speedSetting, aoeSetting);
+        if (stack.has(ItemData.DESTROY_SPEED_DATA) || !speedData.equals(DestroySpeedData.UNCHARGED)) {
+            stack.set(ItemData.DESTROY_SPEED_DATA, speedData);
+        }
     }
 
     /**
@@ -275,11 +279,7 @@ public interface IModularItem extends IItemExtension, IFusionDataTransfer {
     }
 
     default float getDestroySpeed(ItemStack stack, BlockState state) {
-        DestroySpeedData data = stack.get(ItemData.DESTROY_SPEED_DATA);
-        if (data == null) {
-            return 0F;
-        }
-
+        DestroySpeedData data = stack.getOrDefault(ItemData.DESTROY_SPEED_DATA, DestroySpeedData.UNCHARGED);
         if (isCorrectToolForDrops(stack, state) && (data.multiplier > 0 || data.speedSetting == 0)) {
             return getBaseEfficiency() * data.multiplier;
         } else {
@@ -334,6 +334,9 @@ public interface IModularItem extends IItemExtension, IFusionDataTransfer {
     }
 
     record DestroySpeedData(float multiplier, float speedSetting, float aoeSetting) {
+        /** What the tick works out for an uncharged tool on default settings, and what a tool with no data reads as. */
+        public static final DestroySpeedData UNCHARGED = new DestroySpeedData(0F, 1F, 0F);
+
         public static final Codec<DestroySpeedData> CODEC = RecordCodecBuilder.create(
                 instance -> instance.group(
                                 Codec.FLOAT.fieldOf("multiplier").forGetter(DestroySpeedData::multiplier),

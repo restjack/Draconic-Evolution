@@ -48,6 +48,8 @@ public class ModuleHostImpl implements ModuleHost, PropertyProvider {
     private DataComponentAccessor dataAccess = null;
 
     private boolean isDirty = true;
+    /** Set by {@link #markDirty()}: something on this host was changed (a setting, an identity, a module's data). */
+    private boolean changed = false;
 
     //Serialized
     private final List<ModuleEntity<?>> moduleEntities = new ArrayList<>();
@@ -297,10 +299,24 @@ public class ModuleHostImpl implements ModuleHost, PropertyProvider {
     //endregion
     public void saveData() {
         if (dataAccess == null) return;
+        // DA #609: a fresh item keeps no module data. The first close used to write an empty module list and the
+        // default settings onto a new stack (an energy look-up, a fusion craft, an inventory tick was enough), so two
+        // fresh items no longer matched exactly (AE2 patterns, stacking). Those defaults are rebuilt on every load.
+        if (untouched()) return;
 
         dataAccess.setter().set(ItemData.MODULE_ENTITIES, FastStream.of(moduleEntities).map(ModuleEntity::copy).toImmutableList(FastStream.infer()));
         dataAccess.setter().set(ItemData.CONFIG_PROPERTIES, FastStream.of(providedProperties).map(ConfigProperty::copy).toImmutableList());
         if (identity != null) dataAccess.setter().set(ItemData.PROVIDER_IDENTITY, identity);
+    }
+
+    /**
+     * Nothing to save yet: no modules, no change made through {@link #markDirty()}, and no module data on the item
+     * already. Once the item carries any of it, every save goes through as before.
+     */
+    private boolean untouched() {
+        if (changed || identity != null || !moduleEntities.isEmpty()) return false;
+        DataComponentAccessor.Getter getter = dataAccess.getter();
+        return getter.get(ItemData.MODULE_ENTITIES) == null && getter.get(ItemData.CONFIG_PROPERTIES) == null && getter.get(ItemData.PROVIDER_IDENTITY) == null;
     }
 
     public void loadData() {
@@ -325,6 +341,7 @@ public class ModuleHostImpl implements ModuleHost, PropertyProvider {
     @Override
     public void markDirty() {
         isDirty = true;
+        changed = true;
     }
 
     @Override

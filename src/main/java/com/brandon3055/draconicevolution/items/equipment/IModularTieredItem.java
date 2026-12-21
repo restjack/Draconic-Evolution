@@ -33,19 +33,26 @@ public interface IModularTieredItem extends IModularItem {
 
         double damage = getAttackDamage(host, stack);
         double speed = 1 + host.getModuleData(ModuleTypes.SPEED, new SpeedData(0)).speedMultiplier();
-        stack.set(ItemData.ATTRIBUTE_DATA, new AttributeData(damage, speed));
+        // DA #609: a tool without damage or speed modules (or the energy to use them) keeps no data, so fresh tools
+        // still match exactly. getDefaultAttributeModifiers reads a tool with no data as having these base values.
+        AttributeData data = new AttributeData(damage, speed);
+        if (stack.has(ItemData.ATTRIBUTE_DATA) || !data.equals(baseAttributes())) {
+            stack.set(ItemData.ATTRIBUTE_DATA, data);
+        }
+    }
+
+    /** The attributes the tick works out for this tool with no damage or speed bonus from modules. */
+    default AttributeData baseAttributes() {
+        return new AttributeData(0D + ((getItemTier().getAttackDamageBonus() * getDamageMultiplier()) - 1), 1D);
     }
 
     @Override
     default ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         var builder = ItemAttributeModifiers.builder();
-        AttributeData data = stack.get(ItemData.ATTRIBUTE_DATA);
-
-        if (data != null) {
-            DETier tier = getItemTier();
-            builder.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, data.damage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
-            builder.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, (tier.getAttackSpeed() * getSwingSpeedMultiplier() * data.speed) - 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
-        }
+        AttributeData data = stack.getOrDefault(ItemData.ATTRIBUTE_DATA, baseAttributes());
+        DETier tier = getItemTier();
+        builder.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, data.damage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
+        builder.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, (tier.getAttackSpeed() * getSwingSpeedMultiplier() * data.speed) - 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
 
         return builder.build();
     }
