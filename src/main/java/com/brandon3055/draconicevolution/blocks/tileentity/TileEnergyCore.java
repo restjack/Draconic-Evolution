@@ -288,7 +288,7 @@ public class TileEnergyCore extends TileBCore implements MenuProvider, IInteract
         if (!DEConfig.extra("coreMonitor")) return;
         var io = energy.getIOInfo();
         if (io != null) {
-            minuteSum += io.currentInput() - io.currentOutput();
+            minuteSum = saturatedAdd(minuteSum, saturatedSub(io.currentInput(), io.currentOutput()));
             minuteMaxIn = Math.max(minuteMaxIn, io.currentInput());
             minuteMaxOut = Math.max(minuteMaxOut, io.currentOutput());
         }
@@ -303,6 +303,22 @@ public class TileEnergyCore extends TileBCore implements MenuProvider, IInteract
         minuteTick = 0;
         minuteSum = minuteMaxIn = minuteMaxOut = 0;
         minuteMinFill = 2;
+    }
+
+    /** a + b, held at Long.MIN_VALUE..Long.MAX_VALUE instead of wrapping (unlimited cores can report rates near the long limit, #651). */
+    public static long saturatedAdd(long a, long b) {
+        long r = a + b;
+        // Overflow only when a and b have the same sign and r has the other sign.
+        if (((a ^ r) & (b ^ r)) < 0) return a < 0 ? Long.MIN_VALUE : Long.MAX_VALUE;
+        return r;
+    }
+
+    /** a - b, held at Long.MIN_VALUE..Long.MAX_VALUE instead of wrapping. */
+    public static long saturatedSub(long a, long b) {
+        long r = a - b;
+        // Overflow only when a and b have different signs and r's sign differs from a's.
+        if (((a ^ b) & (a ^ r)) < 0) return a < 0 ? Long.MIN_VALUE : Long.MAX_VALUE;
+        return r;
     }
 
     private static void shift(long[] a, long v) {
@@ -320,7 +336,7 @@ public class TileEnergyCore extends TileBCore implements MenuProvider, IInteract
     private void sampleRateHistory() {
         if (!com.brandon3055.draconicevolution.DEConfig.extra("coreRateHistory")) return;
         var io = energy.getIOInfo();
-        if (io != null) historySum += io.currentInput() - io.currentOutput();
+        if (io != null) historySum = saturatedAdd(historySum, saturatedSub(io.currentInput(), io.currentOutput()));
         if (++historyTick < HISTORY_TICKS) return;
         System.arraycopy(rateHistory, 1, rateHistory, 0, HISTORY_SAMPLES - 1);
         rateHistory[HISTORY_SAMPLES - 1] = historySum / HISTORY_TICKS;
